@@ -269,6 +269,18 @@ table.tb tr.r:hover td{background:#fff7f3}
 .seg{display:inline-flex;background:var(--blush);border-radius:30px;padding:4px;gap:4px;margin-bottom:16px}
 .seg button{border:0;background:none;padding:8px 16px;border-radius:30px;cursor:pointer;font-weight:500;color:var(--brown2)}
 .seg button.on{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.06);color:var(--brown)}
+.ms{position:relative}
+.ms-btn{display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer;background:#fff}
+.ms-sum{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-car{color:var(--muted)}
+.ms-pop{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);z-index:50;padding:10px}
+.ms-top{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.ms-top .in{padding:8px 10px}
+.ms-list{max-height:280px;overflow:auto}
+.ms-g{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:10px 4px 4px}
+.ms-o{display:flex;gap:9px;align-items:center;padding:7px 8px;border-radius:9px;cursor:pointer;font-size:14px}
+.ms-o:hover{background:var(--cream)}
+.ms-foot{display:flex;justify-content:flex-end;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}
 .code{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;background:var(--cream);padding:6px 8px;border-radius:8px}
 .testbar{background:#2f2a4a;color:#fff;text-align:center;padding:8px;font-size:13.5px}
@@ -443,6 +455,32 @@ async function fileToPages(file, onProgress) {
   }
   return out;
 }
+/* ---------------- tidy dropdown with checkboxes ---------------- */
+function msHtml(id, opts, selected, placeholder) {
+  selected = selected || [];
+  const groups = [...new Set(opts.map(o => o.group || ''))];
+  return `<div class="ms" id="${id}"><button type="button" class="in ms-btn"><span class="ms-sum"></span><span class="ms-car">▾</span></button>
+    <div class="ms-pop hidden"><div class="ms-top"><input class="in ms-q" placeholder="Search documents…"><button type="button" class="link small ms-all">All</button><button type="button" class="link small ms-none">None</button></div>
+    <div class="ms-list">${groups.map(g => `${g ? `<div class="ms-g">${esc(g)}</div>` : ''}${opts.filter(o => (o.group || '') === g).map(o => `<label class="ms-o" data-t="${esc(o.label.toLowerCase())}"><input type="checkbox" value="${esc(o.value)}" ${selected.includes(o.value) ? 'checked' : ''}> <span>${esc(o.label)}</span></label>`).join('')}`).join('')}</div>
+    <div class="ms-foot"><button type="button" class="btn xs rose ms-done">Done</button></div></div></div>`.replace('class="ms-sum"></span>', `class="ms-sum" data-ph="${esc(placeholder || 'Choose…')}"></span>`);
+}
+function msWire(root) {
+  $$('.ms', root).forEach(ms => {
+    const pop = $('.ms-pop', ms), sum = $('.ms-sum', ms);
+    const upd = () => { const on = $$('.ms-o input:checked', ms).map(i => i.nextElementSibling.textContent.trim()); sum.innerHTML = on.length ? `<b>${on.length} selected</b> <span class="muted">· ${esc(on.slice(0, 3).join(', '))}${on.length > 3 ? ', …' : ''}</span>` : `<span class="muted">${esc(sum.dataset.ph)}</span>`; };
+    upd();
+    $('.ms-btn', ms).onclick = e => { e.stopPropagation(); $$('.ms-pop').forEach(x => { if (x !== pop) x.classList.add('hidden'); }); pop.classList.toggle('hidden'); if (!pop.classList.contains('hidden')) $('.ms-q', ms).focus(); };
+    pop.addEventListener('click', e => e.stopPropagation());
+    $$('.ms-o input', ms).forEach(i => i.onchange = upd);
+    $('.ms-all', ms).onclick = () => { $$('.ms-o', ms).filter(o => o.style.display !== 'none').forEach(o => $('input', o).checked = true); upd(); };
+    $('.ms-none', ms).onclick = () => { $$('.ms-o input', ms).forEach(i => i.checked = false); upd(); };
+    $('.ms-done', ms).onclick = () => pop.classList.add('hidden');
+    $('.ms-q', ms).oninput = e => { const q = e.target.value.toLowerCase(); $$('.ms-o', ms).forEach(o => o.style.display = o.dataset.t.includes(q) ? '' : 'none'); };
+  });
+}
+document.addEventListener('click', () => $$('.ms-pop').forEach(x => x.classList.add('hidden')));
+function msValue(root, id) { return $$('#' + id + ' .ms-o input:checked', root).map(i => i.value); }
+
 const FIELD_TYPES = [['text', 'Short text'], ['longtext', 'Long text'], ['number', 'Number'], ['money', 'Money ($)'], ['date', 'Date'], ['checkbox', 'Checkbox (Yes)']];
 function fieldInput(f, val, cls) {
   const a = `class="in ${cls || ''}" data-fid="${esc(f.id)}"`;
@@ -633,6 +671,41 @@ const Portal = {
     } else if (x.key === 'battery' || x.key === 'cobrand') {
       fields = `<div class="sec-t"><span class="n">1</span> Fill in</div>
         <div class="fld"><label class="f">Company <span class="req">*</span></label><input class="in" id="v_company" value="${esc(legal)}"></div>`;
+    } else if (x.key === 'w9') {
+      const g = (id, label, val, req, extra) => `<div class="fld"><label class="f">${label}${req ? ' <span class="req">*</span>' : ''}</label><input class="in" id="v_${id}" value="${esc(val || '')}" ${extra || ''}></div>`;
+      const cls = ['Individual/sole proprietor', 'C corporation', 'S corporation', 'Partnership', 'Trust/estate', 'LLC', 'Other'];
+      fields = `<div class="sec-t"><span class="n">1</span> Form W-9</div>
+        ${g('name', '1 · Name of entity/individual', p.companyName, 1)}<div class="help" style="margin-top:-8px;margin-bottom:10px">Sole proprietor or disregarded entity: put the owner's name here and the business name on line 2.</div>
+        ${g('business', '2 · Business name/disregarded entity name, if different', p.dba)}
+        <label class="f">3a · Federal tax classification (check one) <span class="req">*</span></label>
+        ${cls.map(c => `<label class="opt" style="margin-bottom:6px;padding:9px 12px"><input type="radio" name="v_taxClass" value="${c}"><div>${c === 'LLC' ? 'LLC' : c}</div></label>`).join('')}
+        <div class="grid2 hidden" id="w9_llc">${g('llcClass', 'LLC tax classification (C, S or P)', '', 1, 'maxlength="1" style="text-transform:uppercase"')}</div>
+        <div class="hidden" id="w9_other">${g('otherClass', 'Other — describe', '', 1)}</div>
+        <label class="opt"><input type="checkbox" id="v_flowThrough"><div class="small">3b · Check if you checked Partnership, Trust/estate, or LLC "P", are giving this form to a partnership, trust or estate you own part of, and have foreign partners, owners or beneficiaries.</div></label>
+        <div class="grid2">${g('exemptPayee', '4 · Exempt payee code (if any)')}${g('fatca', 'FATCA exemption code (if any)')}</div>
+        ${g('address', '5 · Address (number, street, apt. or suite)', p.address, 1)}${g('cityStateZip', '6 · City, state, and ZIP code', [p.city, p.state].filter(Boolean).join(', ') + (p.zip ? ' ' + p.zip : ''), 1)}
+        ${g('accounts', '7 · Account number(s) (optional)')}
+        <div class="sec-t"><span class="n">2</span> Taxpayer Identification Number</div>
+        <div class="row" style="margin-bottom:10px"><label class="opt" style="margin:0"><input type="radio" name="v_tinType" value="EIN"> Employer identification number (EIN)</label><label class="opt" style="margin:0"><input type="radio" name="v_tinType" value="SSN"> Social security number (SSN)</label></div>
+        ${g('tin', 'TIN (9 digits)', '', 1, 'inputmode="numeric" maxlength="11" autocomplete="off"')}
+        <div class="help" style="margin-top:-8px;margin-bottom:10px">🔒 Only GOODPWR's finance team can see your full number.</div>
+        <label class="opt"><input type="checkbox" id="v_crossOut2"><div class="small">The IRS has notified me that I am currently subject to backup withholding (this crosses out item 2 of the certification).</div></label>`;
+    } else if (x.key === 'coc') {
+      const secs = this.d.cocSections || [];
+      fields = `<div class="sec-t"><span class="n">1</span> Fill in &amp; agree</div>
+        <div class="fld"><label class="f">Partner Company Name <span class="req">*</span></label><input class="in" id="v_company" value="${esc(legal)}"></div>
+        <div class="row" style="margin-bottom:8px"><b class="small">Check each item to agree</b><span class="spacer"></span><span class="small muted"><b id="coc_n">0</b> / ${secs.reduce((n, sc) => n + sc.items.length, 0)}</span><button class="btn xs soft" id="coc_all">✓ Check all</button></div>
+        <div style="max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 12px">${secs.map((sc, i) => `<div style="margin:8px 0 4px"><b class="small">${esc(sc.t)}</b> <span class="tiny muted">${esc(sc.lead)}</span></div>${sc.items.map((it, j) => `<label class="row small" style="gap:8px;align-items:flex-start;flex-wrap:nowrap;margin:4px 0;cursor:pointer"><input type="checkbox" class="coc_i" value="${i + 1}.${j + 1}" style="margin-top:2px;flex:none"> <span>${esc(it)}</span></label>`).join('')}`).join('')}</div>`;
+    } else if (x.key === 'roof_waiver') {
+      fields = `<div class="sec-t"><span class="n">1</span> Fill in</div>
+        <div class="fld"><label class="f">Effective Date <span class="req">*</span></label><input type="date" class="in" id="v_effectiveDate" value="${new Date().toISOString().slice(0, 10)}"></div>
+        <div class="fld"><label class="f">Customer (your company) name <span class="req">*</span></label><input class="in" id="v_customer" value="${esc(legal)}"></div>
+        <div class="fld"><label class="f">Customer Address <span class="req">*</span></label><input class="in" id="v_address" value="${esc([p.address, p.city, p.state].filter(Boolean).join(', ') + (p.zip ? ' ' + p.zip : ''))}"></div>`;
+    } else if (x.key === 'pay_addendum') {
+      fields = `<div class="sec-t"><span class="n">1</span> Fill in</div>
+        <div class="fld"><label class="f">Effective Date <span class="req">*</span></label><input type="date" class="in" id="v_effectiveDate" value="${new Date().toISOString().slice(0, 10)}"></div>
+        <div class="fld"><label class="f">Partner Name <span class="req">*</span></label><input class="in" id="v_partner" value="${esc(legal)}"></div>
+        <div class="fld"><label class="f">Designated Payee — the entity that should receive payment <span class="req">*</span></label><input class="in" id="v_payee" placeholder="e.g. Affiliate or Integrated Partner company name"></div>`;
     } else if (x.key === 'ach') {
       const proof = x.files.find(f => f.slot === 'proof');
       const g = (id, label, val, req, extra) => `<div class="fld"><label class="f">${label}${req ? ' <span class="req">*</span>' : ''}</label><input class="in" id="v_${id}" value="${esc(val || '')}" ${extra || ''}></div>`;
@@ -652,7 +725,7 @@ const Portal = {
         <div class="slot ${proof ? 'has' : ''}" id="achproof">${proof ? `<div class="file">📄 ${esc(proof.name)} <span class="spacer"></span><span class="muted tiny">uploaded ${fmtD(proof.uploadedAt)}</span></div>` : ''}
         <label class="drop"><input type="file" accept=".pdf,image/*"> ${proof ? 'Replace file' : '⇪ Upload voided check or bank letter'}</label></div>`;
     }
-    const n = x.key === 'ach' ? 4 : 2;
+    const n = x.key === 'ach' ? 4 : x.key === 'w9' ? 3 : 2;
     el.innerHTML = `<div class="docwrap">
       <div><div class="row" style="margin-bottom:8px"><b class="serif" style="font-size:20px">Read the document</b><span class="spacer"></span><button class="btn xs soft" id="refresh">↻ Show my answers in the document</button></div>
         <div class="docview" id="docv"><div class="empty">Loading document…</div></div></div>
@@ -669,6 +742,15 @@ const Portal = {
     $$('#v_services .chip').forEach(c => c.onclick = () => c.classList.toggle('on'));
     const pad = sigPad($('#spad'), p.contactName);
     $('#sg_name').addEventListener('input', e => pad.setName(e.target.value));
+    if (x.key === 'w9') {
+      $$('input[name=v_taxClass]', el).forEach(r => r.addEventListener('change', () => { $('#w9_llc').classList.toggle('hidden', r.value !== 'LLC' || !r.checked); $('#w9_other').classList.toggle('hidden', r.value !== 'Other' || !r.checked); }));
+      $('#v_tin').addEventListener('input', e => e.target.value = e.target.value.replace(/[^\d-]/g, ''));
+    }
+    if (x.key === 'coc') {
+      const cnt = () => $('#coc_n').textContent = $$('.coc_i:checked', el).length;
+      $$('.coc_i', el).forEach(c => c.onchange = cnt);
+      $('#coc_all').onclick = () => { const all = $$('.coc_i', el).every(c => c.checked); $$('.coc_i', el).forEach(c => c.checked = !all); cnt(); $('#coc_all').textContent = all ? '✓ Check all' : 'Uncheck all'; };
+    }
     const vb = verifyBox($('#vbox'), { scope: 'aff_' + this.token, email: this.d.email, send: 'portalSendCode', verify: 'portalVerify', params: { token: this.token, key: x.key } });
     if (x.key === 'ach') {
       const rt = $('#v_routing');
@@ -686,14 +768,15 @@ const Portal = {
     }
     const values = () => {
       const v = {};
-      $$('[id^="v_"]', el).forEach(i => { if (i.tagName === 'INPUT') v[i.id.slice(2)] = i.value; });
+      $$('[id^="v_"]', el).forEach(i => { if (i.tagName === 'INPUT') v[i.id.slice(2)] = i.type === 'checkbox' ? (i.checked ? 'Yes' : '') : i.value; });
       $$('input[type=radio]:checked', el).forEach(r => v[r.name.slice(2)] = r.value);
       if (x.key === 'agreement') v.services = $$('#v_services .chip.on').map(c => c.dataset.s);
+      if (x.key === 'coc') v.items = $$('.coc_i:checked', el).map(c => c.value);
       return v;
     };
     const preview = async () => {
       try {
-        const v = values(); if (x.key === 'ach') { delete v.account; delete v.accountConfirm; delete v.routing; }
+        const v = values(); if (x.key === 'ach') { delete v.account; delete v.accountConfirm; delete v.routing; } if (x.key === 'w9') delete v.tin;
         const r = await api('portalDoc', { token: this.token, key: x.key, values: v, client: await client() }, { quiet: true });
         $('#docv').innerHTML = r.html;
       } catch (e) { $('#docv').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
@@ -948,6 +1031,7 @@ const Staff = {
   isActive(a) { return a.source === 'existing' || a.status === 'Complete' || a.status === 'Active' || !!a.completedAt; },
   onboarding() { return this.affs().filter(a => !this.isActive(a)); },
   aff(id) { return this.data.affiliates.find(a => a.id === id); },
+  docOpts(extraKeys) { return this.data.docsMeta.filter(x => x.key !== 'profile').concat((extraKeys || []).map(k => this.metaOf(k))).map(x => ({ value: x.key, label: x.label, group: x.group })); },
   metaOf(k) { return this.data.docsMeta.find(d => d.key === k) || (this.data.custom || {})[k] || { key: k, label: k, group: '', kind: 'upload', slots: [] }; },
   label(k) { return this.metaOf(k).label; },
   shell() {
@@ -1261,16 +1345,16 @@ const Staff = {
       <label class="f" style="margin-top:16px">Documents to request</label>
       <label class="opt"><input type="radio" name="af_dm" value="auto"> <div><b>Everything that applies</b> <span class="tiny muted">(recommended)</span><div class="tiny muted">Sunrun Background Check only for Integrated Partner – Sunrun; Illinois section only if IL is a market.</div></div></label>
       <label class="opt"><input type="radio" name="af_dm" value="custom"> <div><b>Let me choose</b><div class="tiny muted">Good for existing affiliates who only need certain updated documents.</div></div></label>
-      <div class="chips hidden" id="af_docs" style="margin-top:6px">${D.docsMeta.filter(x => x.key !== 'profile').map(x => `<span class="chip" data-k="${x.key}">${esc(x.label)}</span>`).join('')}</div>
+      <div class="hidden" id="af_docs_wrap" style="margin-top:6px">${msHtml('af_docs', this.docOpts(), Array.isArray(e && e.docsRequested) ? e.docsRequested : [], 'Choose documents…')}</div>
       ${e ? '' : `<label class="opt" style="margin-top:14px"><input type="checkbox" id="af_send" checked> <div>Email them the portal link now</div></label>`}`,
       foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>${e ? 'Save changes' : 'Add affiliate'}</button>` });
-    const setDm = v => { $$('input[name=af_dm]', m).forEach(r => { r.checked = r.value === v; r.closest('.opt').classList.toggle('on', r.checked); }); $('#af_docs', m).classList.toggle('hidden', v !== 'custom'); };
+    const setDm = v => { $$('input[name=af_dm]', m).forEach(r => { r.checked = r.value === v; r.closest('.opt').classList.toggle('on', r.checked); }); $('#af_docs_wrap', m).classList.toggle('hidden', v !== 'custom'); };
     const req = e ? e.docsRequested : 'auto';
     setDm(Array.isArray(req) ? 'custom' : 'auto');
-    if (Array.isArray(req)) $$('#af_docs .chip', m).forEach(c => c.classList.toggle('on', req.includes(c.dataset.k)));
+    msWire(m);
     $$('input[name=af_dm]', m).forEach(r => r.onchange = () => setDm(r.value));
     $$('input[name=af_fee]', m).forEach(r => r.onchange = () => $$('input[name=af_fee]', m).forEach(o => o.closest('.opt').classList.toggle('on', o.checked)));
-    $$('#af_mk .chip, #af_docs .chip', m).forEach(c => c.onclick = () => c.classList.toggle('on'));
+    $$('#af_mk .chip', m).forEach(c => c.onclick = () => c.classList.toggle('on'));
     $$('.seg button', m).forEach(b => b.onclick = () => {
       mode = b.dataset.m; $$('.seg button', m).forEach(x => x.classList.toggle('on', x === b));
       $('#af_folderbox', m).classList.toggle('hidden', mode !== 'existing');
@@ -1282,7 +1366,7 @@ const Staff = {
     $('[data-s]', m).onclick = async () => {
       const p = { company: $('#af_company', m).value, contactName: $('#af_contact', m).value, email: $('#af_email', m).value, type: $('#af_type', m).value,
         markets: $$('#af_mk .chip.on', m).map(c => c.dataset.m), feeIncluded: $('input[name=af_fee]:checked', m).value === 'Y',
-        docsMode: $('input[name=af_dm]:checked', m).value, docs: $$('#af_docs .chip.on', m).map(c => c.dataset.k), folderUrl: $('#af_folder', m).value };
+        docsMode: $('input[name=af_dm]:checked', m).value, docs: msValue(m, 'af_docs'), folderUrl: $('#af_folder', m).value };
       try {
         if (e) { p.id = e.id; p.notes = e.notes; await api('affUpdate', p, { text: 'Saving…' }); m.remove(); toast('Saved', 'ok'); this.refreshAff(); }
         else {
@@ -1393,7 +1477,7 @@ const Staff = {
         <label class="f" style="margin-top:12px">Documents to request from them</label>
         <div class="seg" style="margin-bottom:8px"><button data-dm="none" class="on">Nothing for now</button><button data-dm="custom">Only what I pick</button><button data-dm="auto">Everything that applies</button></div>
         <div class="help" id="im_none_help">They'll just appear in Active Affiliates. Nothing is emailed. Later, use <b>＋ Request docs</b> on any of them when you need something — that's when they get their portal link.</div>
-        <div class="chips hidden" id="im_docs">${D.docsMeta.filter(x => x.key !== 'profile').map(x => `<span class="chip ${['insurance', 'license', 'roster', 'w9'].includes(x.key) ? 'on' : ''}" data-k="${x.key}">${esc(x.label)}</span>`).join('')}</div>
+        <div class="hidden" id="im_docs_wrap">${msHtml('im_docs', this.docOpts(), ['insurance', 'license', 'roster', 'w9'], 'Choose documents…')}</div>
         
       </div>
       <div class="row" style="margin:6px 0"><input class="in" id="im_q" placeholder="Filter folders…" style="max-width:260px"><button class="link small" id="im_all">Select all</button><button class="link small" id="im_none">Select none</button><span class="spacer"></span><span class="small"><b id="im_n">0</b> selected</span></div>
@@ -1410,8 +1494,8 @@ const Staff = {
       foot: F.length ? `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>Add selected to portal</button>` : '' });
     if (!F.length) return;
     let dm = 'none';
-    $$('[data-dm]', m).forEach(b => b.onclick = () => { dm = b.dataset.dm; $$('[data-dm]', m).forEach(x => x.classList.toggle('on', x === b)); $('#im_docs', m).classList.toggle('hidden', dm !== 'custom'); $('#im_none_help', m).classList.toggle('hidden', dm !== 'none'); });
-    $$('#im_docs .chip', m).forEach(c => c.onclick = () => c.classList.toggle('on'));
+    $$('[data-dm]', m).forEach(b => b.onclick = () => { dm = b.dataset.dm; $$('[data-dm]', m).forEach(x => x.classList.toggle('on', x === b)); $('#im_docs_wrap', m).classList.toggle('hidden', dm !== 'custom'); $('#im_none_help', m).classList.toggle('hidden', dm !== 'none'); });
+    msWire(m);
     const cnt = () => { $('#im_n', m).textContent = $$('.im_ck:checked', m).length; $('[data-s]', m).textContent = 'Add selected to portal (' + $$('.im_ck:checked', m).length + ')'; };
     $$('.im_ck', m).forEach(c => c.onchange = cnt);
     $$('tbody tr', m).forEach(tr => $$('input.in, select', tr).forEach(i => i.addEventListener('input', () => { $('.im_ck', tr).checked = true; cnt(); })));
@@ -1434,7 +1518,7 @@ const Staff = {
       });
       if (!rows.length) return toast('Tick at least one folder.', 'bad');
       if (bad) return toast(bad, 'bad');
-      const docs = $$('#im_docs .chip.on', m).map(c => c.dataset.k);
+      const docs = msValue(m, 'im_docs');
       if (dm === 'custom' && !docs.length) return toast('Pick at least one document, or choose "Nothing for now".', 'bad');
       const send = $('#im_send', m).checked;
       if (!await confirmBox('Add to portal?', `Add <b>${rows.length}</b> affiliate${rows.length > 1 ? 's' : ''} to the portal?<br><br>${send ? '✉ The ones with an email will get their portal link now.' : '🔕 <b>Nothing will be emailed.</b> They\'ll just show up in Active Affiliates.'}`, 'Add to portal')) return;
@@ -1574,13 +1658,13 @@ const Staff = {
   requestModal() {
     const d = this.cur;
     const m = modal({ size: 'mid', title: 'Request documents', kicker: esc(d.company), body: `<p class="small muted">Pick what you need. Already-done items are re-opened as "Need more info" so the affiliate can upload or sign a fresh copy (old files move to the Archive folder). The affiliate gets an email right away.</p>
-      <div class="chips" id="rq">${this.data.docsMeta.filter(x => x.key !== 'profile').concat(d.requested.filter(k => k.indexOf('x_') === 0).map(k => this.metaOf(k))).map(x => `<span class="chip" data-k="${x.key}">${esc(x.label)}</span>`).join('')}</div>
+      ${msHtml('rq', this.docOpts(d.requested.filter(k => k.indexOf('x_') === 0)), [], 'Choose documents to request…')}
       <div class="fld" style="margin-top:14px"><label class="f">Message</label><textarea class="in" id="rqm" placeholder="e.g. Your insurance certificate expired on 12/01. Please upload the renewed one."></textarea></div>`,
       foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>Send request</button>` });
-    $$('#rq .chip', m).forEach(c => c.onclick = () => c.classList.toggle('on'));
+    msWire(m);
     $('[data-c]', m).onclick = () => m.remove();
     $('[data-s]', m).onclick = async () => {
-      try { await api('docRequest', { id: d.id, keys: $$('#rq .chip.on', m).map(c => c.dataset.k), message: $('#rqm', m).value }, { text: 'Sending request…' }); m.remove(); toast('Request sent', 'ok'); this.refreshAff(); }
+      try { await api('docRequest', { id: d.id, keys: msValue(m, 'rq'), message: $('#rqm', m).value }, { text: 'Sending request…' }); m.remove(); toast('Request sent', 'ok'); this.refreshAff(); }
       catch (e) { toast(e.message, 'bad'); }
     };
   },
