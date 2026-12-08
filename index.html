@@ -688,8 +688,7 @@ const Portal = {
         <div class="sec-t"><span class="n">2</span> Taxpayer Identification Number</div>
         <div class="row" style="margin-bottom:10px"><label class="opt" style="margin:0"><input type="radio" name="v_tinType" value="EIN"> Employer identification number (EIN)</label><label class="opt" style="margin:0"><input type="radio" name="v_tinType" value="SSN"> Social security number (SSN)</label></div>
         ${g('tin', 'TIN (9 digits)', '', 1, 'inputmode="numeric" maxlength="11" autocomplete="off"')}
-        <div class="help" style="margin-top:-8px;margin-bottom:10px">🔒 Only GOODPWR's finance team can see your full number.</div>
-        <label class="opt"><input type="checkbox" id="v_crossOut2"><div class="small">The IRS has notified me that I am currently subject to backup withholding (this crosses out item 2 of the certification).</div></label>`;
+        <div class="help" style="margin-top:-8px;margin-bottom:10px">🔒 Only GOODPWR's finance team can see your full number.</div>`;
     } else if (x.key === 'coc') {
       const secs = this.d.cocSections || [];
       fields = `<div class="sec-t"><span class="n">1</span> Fill in &amp; agree</div>
@@ -727,7 +726,7 @@ const Portal = {
     }
     const n = x.key === 'ach' ? 4 : x.key === 'w9' ? 3 : 2;
     el.innerHTML = `<div class="docwrap">
-      <div><div class="row" style="margin-bottom:8px"><b class="serif" style="font-size:20px">Read the document</b><span class="spacer"></span><button class="btn xs soft" id="refresh">↻ Show my answers in the document</button></div>
+      <div>${x.link ? `<a class="btn xs ghost" href="${esc(x.link.url)}" target="_blank" rel="noopener" style="margin-bottom:8px">📘 ${esc(x.link.label)} ↗</a>` : ''}<div class="row" style="margin-bottom:8px"><b class="serif" style="font-size:20px">Read the document</b><span class="spacer"></span><button class="btn xs soft" id="refresh">↻ Show my answers in the document</button></div>
         <div class="docview" id="docv"><div class="empty">Loading document…</div></div></div>
       <div class="sticky"><div class="card">${fields}
         <div class="sec-t"><span class="n">${n}</span> Sign</div>
