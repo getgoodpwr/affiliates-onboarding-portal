@@ -269,6 +269,24 @@ table.tb tr.r:hover td{background:#fff7f3}
 .seg{display:inline-flex;background:var(--blush);border-radius:30px;padding:4px;gap:4px;margin-bottom:16px}
 .seg button{border:0;background:none;padding:8px 16px;border-radius:30px;cursor:pointer;font-weight:500;color:var(--brown2)}
 .seg button.on{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.06);color:var(--brown)}
+.modal.full{max-width:1380px}
+.pgv{background:#ede4df;border-radius:14px;padding:14px;max-height:72vh;overflow:auto}
+.pg{position:relative;margin:0 auto 14px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.1);max-width:820px;user-select:none}
+.pg img{width:100%;display:block;pointer-events:none}
+.pg .pn{position:absolute;top:-10px;left:-10px;background:var(--brown);color:#fff;font-size:11px;border-radius:10px;padding:1px 7px;z-index:3}
+.pg.arm{cursor:crosshair;outline:3px dashed var(--rose);outline-offset:-3px}
+.fb{position:absolute;border:1.6px dashed currentColor;border-radius:4px;font-size:11px;line-height:1.1;overflow:hidden;display:flex;align-items:center;padding:0 4px;box-sizing:border-box;white-space:nowrap;z-index:2}
+.fb.edit{cursor:move}
+.fb.sel{border-style:solid;box-shadow:0 0 0 3px rgba(176,111,95,.3);z-index:4}
+.fb .rh{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;background:currentColor;border-radius:3px 0 3px 0;cursor:nwse-resize}
+.fb.fill{cursor:pointer}
+.fb.val{border-color:transparent;background:transparent!important;color:#1d3d8f!important;font-weight:600}
+.fb img{max-height:100%;max-width:100%}
+.tool{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tool .tb{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 11px;font-size:13px;cursor:pointer}
+.tool .tb.on{background:var(--rose);color:#fff;border-color:var(--rose)}
+.legend2{display:flex;gap:12px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend2 span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .ms{position:relative}
 .ms-btn{display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer;background:#fff}
 .ms-sum{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -480,6 +498,70 @@ function msWire(root) {
 }
 document.addEventListener('click', () => $$('.ms-pop').forEach(x => x.classList.add('hidden')));
 function msValue(root, id) { return $$('#' + id + ' .ms-o input:checked', root).map(i => i.value); }
+
+/* ---------------- fields placed on documents ---------------- */
+const FT = { text: 'Text', longtext: 'Long text', number: 'Number', money: 'Money ($)', date: 'Date', checkbox: 'Checkbox', signature: 'Signature', initials: 'Initials', datesigned: 'Date signed', fullname: 'Full name', title: 'Title' };
+const FT_ICON = { text: 'T', longtext: '¶', number: '#', money: '$', date: '📅', checkbox: '☑', signature: '✍', initials: 'AB', datesigned: '📆', fullname: '👤', title: '🏷' };
+const AUTO_T = ['signature', 'initials', 'datesigned', 'fullname', 'title'];
+const WHO = { goodpwr: { label: 'GOODPWR (you fill before sending)', short: 'GOODPWR', color: '#3b2a26', bg: 'rgba(59,42,38,.10)' },
+  affiliate: { label: 'Affiliate fills / signs', short: 'Affiliate', color: '#b06f5f', bg: 'rgba(176,111,95,.15)' },
+  countersigner: { label: 'GOODPWR countersigner', short: 'Countersigner', color: '#a8792f', bg: 'rgba(196,154,108,.22)' } };
+const TYPES_FOR = { goodpwr: ['text', 'longtext', 'number', 'money', 'date', 'checkbox'], affiliate: ['signature', 'initials', 'datesigned', 'fullname', 'title', 'text', 'longtext', 'number', 'money', 'date', 'checkbox'], countersigner: ['signature', 'initials', 'datesigned', 'fullname', 'title'] };
+const DEF_SIZE = { text: [26, 2.8], longtext: [40, 8], number: [14, 2.8], money: [14, 2.8], date: [14, 2.8], checkbox: [2.4, 1.9], signature: [24, 5], initials: [8, 4], datesigned: [14, 2.8], fullname: [22, 2.8], title: [18, 2.8] };
+const isPlaced = f => f.page !== undefined && f.page !== null && f.page !== '';
+function todayUS() { const d = new Date(); return String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0') + '/' + d.getFullYear(); }
+function fmtField(f, v) {
+  if (!v) return '';
+  if (f.type === 'money') { const n = Number(String(v).replace(/[$,\s]/g, '')); return isNaN(n) ? v : '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  if (f.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { const p = v.split('-'); return p[1] + '/' + p[2] + '/' + p[0]; }
+  if (f.type === 'checkbox') return v === 'Yes' ? '✔' : '';
+  return v;
+}
+function autoText(f, people) {
+  const pp = (people || {})[f.who] || {};
+  if (f.type === 'datesigned') return pp.date || ''; if (f.type === 'fullname') return pp.name || ''; if (f.type === 'title') return pp.title || '';
+  if (f.type === 'initials') return pp.name ? pp.name.trim().split(/\s+/).map(x => x.charAt(0).toUpperCase()).join('') : '';
+  return '';
+}
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not load a page image.')); i.src = src; }); }
+// Draws every placed field onto the page pictures and returns JPEG pages (base64) for the final PDF.
+async function composePages(pages, fields, vals, sigs, people) {
+  try { await document.fonts.load('48px "Dancing Script"'); } catch (e) {}
+  const sigImgs = {};
+  for (const k of Object.keys(sigs || {})) if (sigs[k]) sigImgs[k] = await loadImg(sigs[k]);
+  const out = [];
+  for (let i = 0; i < pages.length; i++) {
+    const img = await loadImg(pages[i]); const W = img.naturalWidth, H = img.naturalHeight;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    c.drawImage(img, 0, 0);
+    fields.filter(f => isPlaced(f) && Number(f.page) === i).forEach(f => {
+      const X = f.x / 100 * W, Y = f.y / 100 * H, w = f.w / 100 * W, h = f.h / 100 * H;
+      if (f.type === 'signature') { const si = sigImgs[f.who]; if (si) { const r = Math.min(w / si.width, h / si.height); c.drawImage(si, X, Y + (h - si.height * r) / 2, si.width * r, si.height * r); } return; }
+      let t = AUTO_T.includes(f.type) ? autoText(f, people) : fmtField(f, vals[f.id]);
+      if (!t) return;
+      c.fillStyle = '#1d2b5e'; c.textBaseline = 'middle';
+      const script = f.type === 'initials';
+      if (f.type === 'checkbox') { c.font = `bold ${Math.round(h * 0.95)}px Arial`; c.fillText('✔', X + w * 0.1, Y + h / 2); return; }
+      if (f.type === 'longtext') {
+        let fs = Math.max(10, Math.min(h * 0.28, H * 0.016)); c.font = `${Math.round(fs)}px Arial`; c.textBaseline = 'top';
+        const words = String(t).split(/\s+/); let line = '', y = Y + 2;
+        for (const wd of words) { const test = line ? line + ' ' + wd : wd; if (c.measureText(test).width > w - 4 && line) { c.fillText(line, X + 2, y); y += fs * 1.2; line = wd; if (y > Y + h - fs) break; } else line = test; }
+        if (line && y <= Y + h - fs) c.fillText(line, X + 2, y); return;
+      }
+      let fs = h * 0.72; c.font = `${script ? '600 ' : 'bold '}${Math.round(fs)}px ${script ? '"Dancing Script", cursive' : 'Arial'}`;
+      while (c.measureText(t).width > w - 4 && fs > 8) { fs -= 1; c.font = `${script ? '600 ' : 'bold '}${Math.round(fs)}px ${script ? '"Dancing Script", cursive' : 'Arial'}`; }
+      c.fillText(t, X + 3, Y + h / 2);
+    });
+    out.push(cv.toDataURL('image/jpeg', 0.86).split(',')[1]);
+  }
+  return out;
+}
+// Renders pages with field boxes. boxFn(f) returns { html, cls, style } for each placed field.
+function pageViewer(el, pages, fields, boxFn) {
+  el.innerHTML = `<div class="pgv">${pages.map((src, i) => `<div class="pg" data-p="${i}"><span class="pn">${i + 1}</span><img src="${src.indexOf('data:') === 0 ? src : 'data:image/jpeg;base64,' + src}">
+    ${fields.filter(f => isPlaced(f) && Number(f.page) === i).map(f => { const b = boxFn(f) || {}; const wc = WHO[f.who] || WHO.affiliate;
+      return `<div class="fb ${b.cls || ''}" data-fid="${esc(f.id)}" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;height:${f.h}%;color:${wc.color};background:${wc.bg};${b.style || ''}">${b.html || ''}</div>`; }).join('')}</div>`).join('')}</div>`;
+}
 
 const FIELD_TYPES = [['text', 'Short text'], ['longtext', 'Long text'], ['number', 'Number'], ['money', 'Money ($)'], ['date', 'Date'], ['checkbox', 'Checkbox (Yes)']];
 function fieldInput(f, val, cls) {
@@ -870,51 +952,70 @@ const Portal = {
 
 
   /* ---------- Other documents sent by GOODPWR ---------- */
-  customView(el, x) {
+  async customView(el, x) {
     if (['Awaiting Countersign', 'Completed', 'Approved'].includes(x.status)) {
       el.innerHTML = `<div class="card done-hero"><div class="script">${x.needsSign ? 'Signed' : 'Sent'}</div><h3>Thank you!</h3>
         <p class="muted">${x.status === 'Awaiting Countersign' ? 'You completed this on ' + fmtDT(x.signedAt) + '. GOODPWR Solar will countersign it next, and we\'ll email you the final copy.' : 'This document is complete. A copy with its Certificate of Completion was emailed to you.'}</p>
         <button class="btn soft" id="bk2">Back to my checklist</button></div>`;
       $('#bk2').onclick = () => this.home(); return;
     }
+    el.innerHTML = '<div class="empty">Loading document…</div>';
+    let D; try { D = await api('portalDoc', { token: this.token, key: x.key, client: await client() }, { text: 'Opening document…' }); } catch (e) { el.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; return; }
     const p = this.d.profile || {};
-    const n0 = x.fields.length ? 2 : 1;
+    const F = D.fields || [];
+    const mine = F.filter(f => f.who === 'affiliate' && !AUTO_T.includes(f.type));
+    const sigNeeded = D.needsSign || F.some(f => f.who === 'affiliate' && (f.type === 'signature' || f.type === 'initials'));
+    const placed = F.some(isPlaced);
     el.innerHTML = `<div class="docwrap">
-      <div><div class="row" style="margin-bottom:8px"><b class="serif" style="font-size:20px">Read the document</b><span class="spacer"></span>${x.fields.length ? '<button class="btn xs soft" id="refresh">↻ Show my answers in the document</button>' : ''}</div>
-        <div class="docview" id="docv"><div class="empty">Loading document…</div></div></div>
+      <div><div class="row" style="margin-bottom:8px"><b class="serif" style="font-size:20px">The document</b><span class="spacer"></span>${placed ? '<span class="legend2"><span style="--c:#b06f5f">Your fields</span><span style="--c:#3b2a26">From GOODPWR</span>' + (D.cs ? '<span style="--c:#a8792f">GOODPWR signs later</span>' : '') + '</span>' : ''}</div><div id="docv"></div></div>
       <div class="sticky"><div class="card">
-        ${x.fields.length ? `<div class="sec-t"><span class="n">1</span> Fill in</div>${x.fields.map(f => `<div class="fld"><label class="f">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>${fieldInput(f, '', 'cv')}</div>`).join('')}` : ''}
-        <div class="sec-t"><span class="n">${n0}</span> ${x.needsSign ? 'Sign' : 'Confirm'}</div>
-        ${x.needsSign ? '<div id="vbox"></div>' : ''}
-        <label class="opt" style="margin-top:12px"><input type="checkbox" id="consent"><div class="small">${x.needsSign ? CONSENT_TEXT : 'I have read this document and the information I entered is correct. I understand the time, my IP address and device will be recorded.'}</div></label>
+        ${mine.length ? `<div class="sec-t"><span class="n">1</span> Fill in</div>${placed ? '<div class="tiny muted" style="margin:-6px 0 8px">Tip: click a pink box on the document to jump to it.</div>' : ''}${mine.map(f => `<div class="fld"><label class="f">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}${isPlaced(f) ? ` <span class="tiny muted">· page ${Number(f.page) + 1}</span>` : ''}</label>${fieldInput(f, '', 'cv')}</div>`).join('')}` : ''}
+        <div class="sec-t"><span class="n">${mine.length ? 2 : 1}</span> ${sigNeeded ? 'Sign' : 'Confirm'}</div>
+        ${sigNeeded ? '<div id="vbox"></div>' : ''}
+        <label class="opt" style="margin-top:12px"><input type="checkbox" id="consent"><div class="small">${sigNeeded ? CONSENT_TEXT : 'I have read this document and the information I entered is correct. I understand the time, my IP address and device will be recorded.'}</div></label>
         <div class="grid2"><div class="fld"><label class="f">Your first &amp; last name <span class="req">*</span></label><input class="in" id="sg_name" value="${esc(p.contactName || '')}"></div>
         <div class="fld"><label class="f">Your title <span class="req">*</span></label><input class="in" id="sg_title" value="${esc(p.contactTitle || '')}"></div></div>
-        ${x.needsSign ? '<label class="f">Signature <span class="req">*</span></label><div id="spad"></div>' : ''}
-        <button class="btn rose big" id="signbtn" style="width:100%;margin-top:16px">${x.needsSign ? 'Sign ' + esc(x.label) : 'Submit'}</button>
+        ${sigNeeded ? '<label class="f">Signature <span class="req">*</span></label><div id="spad"></div>' : ''}
+        <button class="btn rose big" id="signbtn" style="width:100%;margin-top:16px">${sigNeeded ? 'Sign ' + esc(x.label) : 'Submit'}</button>
       </div></div></div>`;
-    const pad = x.needsSign ? sigPad($('#spad'), p.contactName) : null;
-    if (pad) $('#sg_name').addEventListener('input', e => pad.setName(e.target.value));
-    const vb = x.needsSign ? verifyBox($('#vbox'), { scope: 'aff_' + this.token, email: this.d.email, send: 'portalSendCode', verify: 'portalVerify', params: { token: this.token, key: x.key } }) : null;
-    const preview = async () => {
-      try { const r = await api('portalDoc', { token: this.token, key: x.key, values: readFields(el, 'cv'), client: await client() }, { quiet: true }); $('#docv').innerHTML = r.html; }
-      catch (e) { $('#docv').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+    const people = () => ({ affiliate: { name: $('#sg_name').value.trim(), title: $('#sg_title').value.trim(), date: todayUS() } });
+    const draw = () => {
+      const vals = readFields(el, 'cv'), pp = people();
+      pageViewer($('#docv'), D.pages, F, f => {
+        if (f.who === 'goodpwr') return { html: esc(fmtField(f, D.staffValues[f.id])), cls: 'val' };
+        if (f.who === 'countersigner') return { html: `<span>${FT_ICON[f.type]} ${esc(f.label)}</span>`, style: 'opacity:.55' };
+        if (f.type === 'signature') return { html: `<span>✍ Sign here</span>`, cls: 'fill' };
+        if (AUTO_T.includes(f.type)) { const t = autoText(f, pp); return t ? { html: esc(t), cls: 'val' } : { html: `<span>${esc(f.label)}</span>` }; }
+        const v = vals[f.id]; return v && v !== 'No' ? { html: esc(fmtField(f, v)), cls: 'val fill' } : { html: `<span>${FT_ICON[f.type]} ${esc(f.label)}${f.required ? ' *' : ''}</span>`, cls: 'fill' };
+      });
+      if (!placed) $('#docv .pgv').style.maxHeight = '78vh';
+      $$('#docv .fb.fill').forEach(b => b.onclick = () => { const inp = $(`.cv[data-fid="${b.dataset.fid}"]`, el) || (b.textContent.includes('Sign') ? $('#spad') : null); if (inp) { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (inp.focus) inp.focus(); } });
     };
-    preview();
-    if ($('#refresh')) $('#refresh').onclick = preview;
+    draw();
+    $$('.cv', el).forEach(i => { i.addEventListener('input', draw); i.addEventListener('change', draw); });
+    $('#sg_name').addEventListener('input', draw); $('#sg_title').addEventListener('input', draw);
+    const pad = sigNeeded ? sigPad($('#spad'), p.contactName) : null;
+    if (pad) $('#sg_name').addEventListener('input', e => pad.setName(e.target.value));
+    const vb = sigNeeded ? verifyBox($('#vbox'), { scope: 'aff_' + this.token, email: this.d.email, send: 'portalSendCode', verify: 'portalVerify', params: { token: this.token, key: x.key } }) : null;
     $('#signbtn').onclick = async () => {
       if (vb && !vb.token()) { toast('Please verify your email first.', 'bad'); $('#vbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       if (!$('#consent').checked) { toast('Please tick the box to continue.', 'bad'); return; }
       if (pad && pad.isEmpty()) { toast('Please add your signature.', 'bad'); return; }
       const name = $('#sg_name').value.trim();
-      if (!await confirmBox(x.needsSign ? 'Ready to sign?' : 'Ready to submit?', `You are ${x.needsSign ? 'signing' : 'submitting'} <b>${esc(x.label)}</b> as <b>${esc(name)}</b>.`, x.needsSign ? 'Yes, sign it' : 'Yes, submit')) return;
+      if (!await confirmBox(sigNeeded ? 'Ready to sign?' : 'Ready to submit?', `You are ${sigNeeded ? 'signing' : 'submitting'} <b>${esc(x.label)}</b> as <b>${esc(name)}</b>.`, sigNeeded ? 'Yes, sign it' : 'Yes, submit')) return;
       try {
+        loading(true, 'Preparing your signed pages…');
+        const sigPng = pad ? await pad.png() : '';
+        const vals = readFields(el, 'cv');
+        let pagesOut = null;
+        if (placed && !D.cs) pagesOut = await composePages(D.pages, F, Object.assign({}, D.staffValues, vals), { affiliate: sigPng }, people());
+        loading(false);
         const d = await api('portalSign', { token: this.token, key: x.key, vtoken: vb ? vb.token() : '', consent: true, signerName: name, signerTitle: $('#sg_title').value,
-          sigPng: pad ? await pad.png() : '', values: readFields(el, 'cv'), client: await client() }, { text: x.needsSign ? 'Signing…' : 'Submitting…' });
+          sigPng, values: vals, pagesOut, client: await client() }, { text: sigNeeded ? 'Signing…' : 'Submitting…' });
         await this.reload(d); toast('Done! Thank you.', 'ok'); this.home();
-      } catch (e) { if (vb && /verify your email/i.test(e.message)) vb.reset(); toast(e.message, 'bad'); }
+      } catch (e) { loading(false); if (vb && /verify your email/i.test(e.message)) vb.reset(); toast(e.message, 'bad'); }
     };
   },
-
   /* ---------- User Roster ---------- */
   rosterView(el, x) {
     const dom = (this.d.profile || {}).domain;
@@ -973,6 +1074,7 @@ const CS = {
   },
   render() {
     const d = this.d;
+    if (d.custom) return this.renderCustom();
     $('#app').innerHTML = `${d.isTest ? '<div class="testbar">🧪 TEST — practice document</div>' : ''}<div class="pt" style="max-width:1200px">
       <div class="pt-head">${logoBadge()}<span class="spacer"></span><span class="small muted">Envelope ${esc(d.signId)}</span></div>
       <div class="step-head"><div class="script">Countersign</div><h2>${esc(d.docLabel)} — ${esc(d.company)}</h2></div>
@@ -1000,6 +1102,47 @@ const CS = {
 };
 </script>
 <script>
+CS.renderCustom = function () {
+  const d = this.d, X = d.custom, F = X.fields || [];
+  $('#app').innerHTML = `${d.isTest ? '<div class="testbar">🧪 TEST — practice document</div>' : ''}<div class="pt" style="max-width:1250px">
+    <div class="pt-head">${logoBadge()}<span class="spacer"></span><span class="small muted">Envelope ${esc(d.signId)}</span></div>
+    <div class="step-head"><div class="script">Countersign</div><h2>${esc(d.docLabel)} — ${esc(d.company)}</h2></div>
+    <div class="row small" style="margin:8px 0 4px">Signed by <b>${esc(d.signerName)}</b> (${esc(d.signerTitle)}) · ${esc(d.signerEmail)} · ${esc(d.signedAt)}</div>
+    ${d.done ? `<div class="alert ok"><b>✓ Completed</b> on ${esc(d.completedAt)}. The signed PDF with its Certificate of Completion was emailed and saved to the affiliate's Drive folder.</div>` : ''}
+    <div class="docwrap"><div><div class="row" style="margin-bottom:8px"><span class="legend2"><span style="--c:#a8792f">Your fields</span><span style="--c:#3b2a26">GOODPWR details</span><span style="--c:#b06f5f">Affiliate</span></span></div><div id="docv"></div></div>
+    ${d.done ? '' : `<div class="sticky"><div class="card"><div class="sec-t"><span class="n">1</span> Verify</div><div id="vbox"></div>
+      <label class="opt" style="margin-top:12px"><input type="checkbox" id="consent"><div class="small">${CONSENT_TEXT}</div></label>
+      <div class="sec-t"><span class="n">2</span> Countersign</div>
+      <div class="grid2"><div class="fld"><label class="f">Name</label><input class="in" id="nm" value="${esc(d.csName)}"></div><div class="fld"><label class="f">Title</label><input class="in" id="tt" value="${esc(d.csTitle)}"></div></div>
+      <div id="spad"></div><button class="btn rose big" id="go" style="width:100%;margin-top:16px">Countersign &amp; complete</button></div></div>`}</div></div>`;
+  const people = () => ({ affiliate: X.signer, countersigner: { name: $('#nm') ? $('#nm').value.trim() : d.csName, title: $('#tt') ? $('#tt').value.trim() : d.csTitle, date: todayUS() } });
+  const draw = () => pageViewer($('#docv'), X.pages, d.done ? [] : F, f => {
+    if (f.who === 'goodpwr') return { html: esc(fmtField(f, X.staffValues[f.id])), cls: 'val' };
+    if (f.who === 'affiliate') { if (f.type === 'signature') return X.partnerSigImg ? { html: `<img src="${X.partnerSigImg}">`, cls: 'val' } : { html: '' };
+      const t = AUTO_T.includes(f.type) ? autoText(f, people()) : fmtField(f, X.values[f.id]); return { html: esc(t), cls: 'val' }; }
+    if (f.type === 'signature') return { html: '<span>✍ Your signature</span>' };
+    const t = autoText(f, people()); return t ? { html: esc(t), cls: 'val' } : { html: `<span>${esc(f.label)}</span>` };
+  });
+  draw();
+  if (d.done) return;
+  const pad = sigPad($('#spad'), d.csName);
+  $('#nm').addEventListener('input', draw); $('#tt').addEventListener('input', draw);
+  const vb = verifyBox($('#vbox'), { scope: 'cs_' + this.tok, email: d.csEmail, send: 'csSendCode', verify: 'csVerify', params: { cs: this.tok } });
+  $('#go').onclick = async () => {
+    if (!vb.token()) { toast('Please verify your email first.', 'bad'); return; }
+    if (!$('#consent').checked) { toast('Please tick the consent box.', 'bad'); return; }
+    if (pad.isEmpty()) { toast('Please add your signature.', 'bad'); return; }
+    try {
+      loading(true, 'Preparing the final pages…');
+      const sigPng = await pad.png();
+      const pagesOut = X.placed ? await composePages(X.pages, F, Object.assign({}, X.staffValues, X.values), { affiliate: X.partnerSigImg, countersigner: sigPng }, people()) : null;
+      loading(false);
+      this.d = await api('csSign', { cs: this.tok, vtoken: vb.token(), consent: true, signerName: $('#nm').value, signerTitle: $('#tt').value, sigPng, pagesOut, client: await client() }, { text: 'Completing the document…' });
+      toast('Done! The signed PDF was emailed to everyone.', 'ok'); this.render(); window.scrollTo(0, 0);
+    } catch (e) { loading(false); if (/verify your email/i.test(e.message)) vb.reset(); toast(e.message, 'bad'); }
+  };
+};
+
 /* =====================================================================
    STAFF PORTAL (GoodPWR team) — dashboard, affiliates, timeline, settings
    ===================================================================== */
@@ -1039,7 +1182,7 @@ const Staff = {
   isActive(a) { return a.source === 'existing' || a.status === 'Complete' || a.status === 'Active' || !!a.completedAt; },
   onboarding() { return this.affs().filter(a => !this.isActive(a)); },
   aff(id) { return this.data.affiliates.find(a => a.id === id); },
-  docOpts(extraKeys) { return this.data.docsMeta.filter(x => x.key !== 'profile').concat((extraKeys || []).map(k => this.metaOf(k))).map(x => ({ value: x.key, label: x.label, group: x.group })); },
+  docOpts(extraKeys) { return this.data.docsMeta.filter(x => x.key !== 'profile').concat((extraKeys || []).map(k => this.metaOf(k))).map(x => ({ value: x.key, label: x.label + (x.optional ? ' (optional)' : ''), group: x.group })); },
   metaOf(k) { return this.data.docsMeta.find(d => d.key === k) || (this.data.custom || {})[k] || { key: k, label: k, group: '', kind: 'upload', slots: [] }; },
   label(k) { return this.metaOf(k).label; },
   shell() {
@@ -1263,7 +1406,7 @@ const Staff = {
       if (k === 'agreement' && doc.data && doc.data.values) { const v = doc.data.values; extra = `<div class="small" style="margin-top:8px"><b>Legal name:</b> ${esc(v.legalName)} · <b>Option:</b> ${esc(v.option)} · <b>Services:</b> ${esc((v.services || []).join(', ') || 'none')}</div>`; }
       if (m.kind === 'custom') {
         const vals = (doc.data && doc.data.values) || {};
-        const rowsF = (m.fields || []).map(f => `<tr><td class="small" style="padding:3px 10px 3px 0;color:var(--muted)">${esc(f.label)} <span class="tiny">(${f.who === 'goodpwr' ? 'GOODPWR' : 'affiliate'})</span></td><td class="small"><b>${esc(f.who === 'goodpwr' ? (m.staffValues || {})[f.id] || '' : vals[f.id] || '')}</b></td></tr>`).join('');
+        const rowsF = (m.fields || []).filter(f => !AUTO_T.includes(f.type)).map(f => `<tr><td class="small" style="padding:3px 10px 3px 0;color:var(--muted)">${esc(f.label)} <span class="tiny">(${(WHO[f.who] || WHO.affiliate).short})</span></td><td class="small"><b>${esc(fmtField(f, f.who === 'goodpwr' ? (m.staffValues || {})[f.id] || '' : vals[f.id] || ''))}</b></td></tr>`).join('');
         extra = `<div class="small muted" style="margin-top:6px">${m.needsSign ? '✍ Affiliate signs' : '✓ Affiliate confirms (no signature)'}${m.cs ? ' · GOODPWR countersigns' : ''}${m.sourceFileId ? ` · <a href="https://drive.google.com/file/d/${esc(m.sourceFileId)}/view" target="_blank">original file</a>` : ''}</div>${rowsF ? `<table style="margin-top:6px">${rowsF}</table>` : ''}`;
       }
       if (k === 'il_reg' && doc.data && doc.data.confirmed) extra = `<div class="small" style="margin-top:6px">✓ Affiliate confirmed registration ${fmtDT(doc.data.confirmedAt)}</div>`;
@@ -1352,6 +1495,8 @@ const Staff = {
       <div class="fld ${e ? '' : 'hidden'}" id="af_folderbox" style="margin-top:16px"><label class="f">Existing Drive folder link <span class="muted">(optional)</span></label><input class="in" id="af_folder" placeholder="https://drive.google.com/drive/folders/…"><div class="help">${e ? 'Paste a link only if you want to switch this affiliate to a different folder.' : 'Paste their current folder so new uploads go there. Leave blank to create a new folder.'}</div></div>
       <label class="f" style="margin-top:16px">Documents to request</label>
       <label class="opt"><input type="radio" name="af_dm" value="auto"> <div><b>Everything that applies</b> <span class="tiny muted">(recommended)</span><div class="tiny muted">Sunrun Background Check only for Integrated Partner – Sunrun; Illinois section only if IL is a market.</div></div></label>
+      <div id="af_opt" style="margin:-2px 0 10px 30px"><div class="tiny muted" style="margin-bottom:4px">Optional — include only if they apply:</div>
+        ${this.data.docsMeta.filter(x => x.optional).map(x => `<label class="row small" style="gap:8px;margin:3px 0"><input type="checkbox" class="af_optc" value="${x.key}" ${e && e.docsRequested && e.docsRequested.extra && e.docsRequested.extra.includes(x.key) ? 'checked' : ''}> ${esc(x.label)}</label>`).join('')}</div>
       <label class="opt"><input type="radio" name="af_dm" value="custom"> <div><b>Let me choose</b><div class="tiny muted">Good for existing affiliates who only need certain updated documents.</div></div></label>
       <div class="hidden" id="af_docs_wrap" style="margin-top:6px">${msHtml('af_docs', this.docOpts(), Array.isArray(e && e.docsRequested) ? e.docsRequested : [], 'Choose documents…')}</div>
       ${e ? '' : `<label class="opt" style="margin-top:14px"><input type="checkbox" id="af_send" checked> <div>Email them the portal link now</div></label>`}`,
@@ -1359,6 +1504,8 @@ const Staff = {
     const setDm = v => { $$('input[name=af_dm]', m).forEach(r => { r.checked = r.value === v; r.closest('.opt').classList.toggle('on', r.checked); }); $('#af_docs_wrap', m).classList.toggle('hidden', v !== 'custom'); };
     const req = e ? e.docsRequested : 'auto';
     setDm(Array.isArray(req) ? 'custom' : 'auto');
+    const syncOpt = () => $('#af_opt', m).classList.toggle('hidden', $('input[name=af_dm]:checked', m).value !== 'auto');
+    syncOpt(); $$('input[name=af_dm]', m).forEach(r => r.addEventListener('change', syncOpt));
     msWire(m);
     $$('input[name=af_dm]', m).forEach(r => r.onchange = () => setDm(r.value));
     $$('input[name=af_fee]', m).forEach(r => r.onchange = () => $$('input[name=af_fee]', m).forEach(o => o.closest('.opt').classList.toggle('on', o.checked)));
@@ -1374,7 +1521,7 @@ const Staff = {
     $('[data-s]', m).onclick = async () => {
       const p = { company: $('#af_company', m).value, contactName: $('#af_contact', m).value, email: $('#af_email', m).value, type: $('#af_type', m).value,
         markets: $$('#af_mk .chip.on', m).map(c => c.dataset.m), feeIncluded: $('input[name=af_fee]:checked', m).value === 'Y',
-        docsMode: $('input[name=af_dm]:checked', m).value, docs: msValue(m, 'af_docs'), folderUrl: $('#af_folder', m).value };
+        docsMode: $('input[name=af_dm]:checked', m).value, docs: msValue(m, 'af_docs'), optional: $$('.af_optc:checked', m).map(c => c.value), folderUrl: $('#af_folder', m).value };
       try {
         if (e) { p.id = e.id; p.notes = e.notes; await api('affUpdate', p, { text: 'Saving…' }); m.remove(); toast('Saved', 'ok'); this.refreshAff(); }
         else {
@@ -1558,63 +1705,119 @@ const Staff = {
     $$('[data-del]').forEach(b => b.onclick = async () => { if (!await confirmBox('Remove from library?', 'Copies already sent to affiliates stay on their checklist.', 'Remove', 'bad')) return; try { await api('tplDelete', { id: b.dataset.del }, { text: 'Removing…' }); this.load(true); } catch (e) { toast(e.message, 'bad'); } });
   },
   docBuilder(edit, forAff) {
-    let pages = null, source = null;
+    let pages = null, source = null, sel = null, arm = null, who = 'goodpwr';
     let fields = edit ? JSON.parse(JSON.stringify(edit.fields)) : [];
-    const m = modal({ size: 'wide', kicker: edit ? 'Edit document' : 'Other document', title: edit ? esc(edit.name) : 'Upload a document', sticky: true, body: `
-      <div class="grid2" style="align-items:start">
+    const cs = this.data.settings.countersignerName;
+    const m = modal({ size: 'full', kicker: edit ? 'Edit document' : 'Other document', title: edit ? esc(edit.name) : 'Upload a document & place fields', sticky: true, body: `
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start">
         <div>
-          ${edit ? `<div class="alert info small">The pages can't be swapped on an existing document — upload a new one for a new file. Changes here apply to future sends only.</div>` : `<label class="drop" id="dropzone"><input type="file" accept=".pdf,image/*" id="docfile"> ⇪ Choose a PDF or image</label><div class="help">PDF up to 30 pages. Word files: save as PDF first.</div>`}
-          <div id="thumbs" class="docview short" style="margin-top:10px;${edit ? 'display:none' : ''}"><div class="empty">Your pages will show here.</div></div>
+          ${edit ? '' : `<label class="drop" id="dropzone" style="margin-bottom:10px"><input type="file" accept=".pdf,image/*" id="docfile"> ⇪ Choose a PDF or image <span class="tiny muted">(up to 30 pages)</span></label>`}
+          <div id="tbar" class="card" style="padding:12px;margin-bottom:10px;box-shadow:none">
+            <div class="row" style="gap:6px;margin-bottom:8px"><b class="small">Who fills it?</b>${Object.keys(WHO).map(k => `<button type="button" class="tb wbtn" data-w="${k}" style="border:1.5px solid ${WHO[k].color};border-radius:20px;padding:5px 11px;font-size:12.5px;cursor:pointer;background:#fff;color:${WHO[k].color}">${WHO[k].short}</button>`).join('')}</div>
+            <div class="tool" id="types"></div>
+            <div class="tiny muted" id="hint">Pick who fills it, click a field type, then click on the page where it goes. Drag to move · pull the corner to resize.</div>
+          </div>
+          <div id="pv">${edit ? '<div class="empty">Loading pages…</div>' : '<div class="pgv"><div class="empty" style="padding:60px">Your pages will show here.</div></div>'}</div>
         </div>
         <div>
           <div class="fld"><label class="f">Document name <span class="req">*</span></label><input class="in" id="dn" value="${esc(edit ? edit.name : '')}" placeholder="e.g. 2027 Pricing Addendum"></div>
-          <div class="fld"><label class="f">Short note for the affiliate</label><textarea class="in" id="dd2" style="min-height:60px" placeholder="What is this and what should they do?">${esc(edit ? edit.desc : '')}</textarea></div>
-          <label class="f">What does the affiliate need to do?</label>
-          <label class="opt ${!edit || edit.needsSign ? 'on' : ''}"><input type="checkbox" id="ns" ${!edit || edit.needsSign ? 'checked' : ''}><div><b>Sign it</b><div class="tiny muted">Email code + signature, same security as the agreement.</div></div></label>
-          <label class="opt ${edit && edit.needsCountersign ? 'on' : ''}"><input type="checkbox" id="nc" ${edit && edit.needsCountersign ? 'checked' : ''}><div><b>GOODPWR countersigns</b><div class="tiny muted">Goes to ${esc(this.data.settings.countersignerName)} after the affiliate finishes.</div></div></label>
-          <div class="sec-t" style="font-size:17px">Fields <span class="tiny muted" style="font-family:Jost">— added on a details page after the document</span></div>
-          <div id="flist"></div>
-          <div class="row"><button class="btn xs soft" id="addG">＋ GOODPWR field <span class="tiny">(e.g. pricing)</span></button><button class="btn xs soft" id="addA">＋ Affiliate field</button></div>
-          <label class="opt" style="margin-top:14px"><input type="checkbox" id="lib" ${!edit || edit.library ? 'checked' : ''}><div>Save in the library so I can send it again</div></label>
+          <div class="fld"><label class="f">Short note for the affiliate</label><textarea class="in" id="dd2" style="min-height:56px">${esc(edit ? edit.desc : '')}</textarea></div>
+          <label class="opt ${!edit || edit.needsSign ? 'on' : ''}"><input type="checkbox" id="ns" ${!edit || edit.needsSign ? 'checked' : ''}><div><b>Affiliate signs</b><div class="tiny muted">Email code + signature, same security as the agreement.</div></div></label>
+          <label class="opt ${edit && edit.needsCountersign ? 'on' : ''}"><input type="checkbox" id="nc" ${edit && edit.needsCountersign ? 'checked' : ''}><div><b>Comes back for countersign</b><div class="tiny muted">After the affiliate, it goes to ${esc(cs)} to sign.</div></div></label>
+          <div class="card" style="padding:12px;box-shadow:none;margin:10px 0" id="fp"></div>
+          <div class="legend2" style="margin-bottom:6px">${Object.keys(WHO).map(k => `<span style="--c:${WHO[k].color}">${WHO[k].short}</span>`).join('')}</div>
+          <div id="fsum" class="tiny muted"></div>
+          <label class="opt" style="margin-top:12px"><input type="checkbox" id="lib" ${!edit || edit.library ? 'checked' : ''}><div>Save in the library to send again</div></label>
         </div></div>`,
-      foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>${edit ? 'Save changes' : forAff ? 'Next: fill in & send' : 'Save document'}</button>` });
+      foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>${edit ? 'Save changes' : forAff ? 'Next: fill in GOODPWR fields & send' : 'Save document'}</button>` });
     $$('.opt input', m).forEach(i => i.addEventListener('change', () => i.closest('.opt').classList.toggle('on', i.checked)));
-    const drawF = () => {
-      $('#flist', m).innerHTML = fields.length ? fields.map((f, i) => `<div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:nowrap" data-i="${i}">
-        <span class="chip static" style="flex:none;${f.who === 'goodpwr' ? 'background:var(--brown);color:#fff' : ''}">${f.who === 'goodpwr' ? 'GOODPWR' : 'Affiliate'}</span>
-        <input class="in fl" placeholder="Label, e.g. Redline ($/watt)" value="${esc(f.label)}" style="padding:8px 10px">
-        <select class="in ft" style="max-width:140px;padding:8px">${FIELD_TYPES.map(t => `<option value="${t[0]}" ${f.type === t[0] ? 'selected' : ''}>${t[1]}</option>`).join('')}</select>
-        <label class="tiny" style="white-space:nowrap"><input type="checkbox" class="fr" ${f.required ? 'checked' : ''}> required</label>
-        <button class="btn xs ghost fx">✕</button></div>`).join('') : '<div class="tiny muted" style="margin-bottom:8px">No fields — the affiliate just reads it and signs/confirms.</div>';
-      $$('#flist [data-i]', m).forEach(r => {
-        const f = fields[Number(r.dataset.i)];
-        $('.fl', r).oninput = e => f.label = e.target.value; $('.ft', r).onchange = e => f.type = e.target.value; $('.fr', r).onchange = e => f.required = e.target.checked;
-        $('.fx', r).onclick = () => { fields.splice(Number(r.dataset.i), 1); drawF(); };
+    const setChk = (id, on) => { const i = $('#' + id, m); if (on && !i.checked) { i.checked = true; i.closest('.opt').classList.add('on'); } };
+    const drawTypes = () => {
+      $$('.wbtn', m).forEach(b => { const on = b.dataset.w === who; b.style.background = on ? WHO[b.dataset.w].color : '#fff'; b.style.color = on ? '#fff' : WHO[b.dataset.w].color; });
+      $('#types', m).innerHTML = TYPES_FOR[who].map(t => `<button type="button" class="tb ${arm === t ? 'on' : ''}" data-t="${t}">${FT_ICON[t]} ${FT[t]}</button>`).join('');
+      $$('#types .tb', m).forEach(b => b.onclick = () => { arm = arm === b.dataset.t ? null : b.dataset.t; drawTypes(); $$('.pg', m).forEach(p => p.classList.toggle('arm', !!arm)); $('#hint', m).innerHTML = arm ? `<b>Now click on the page</b> to place <b>${FT[arm]}</b> (${WHO[who].short}). Press Esc to cancel.` : 'Pick who fills it, click a field type, then click on the page where it goes. Drag to move · pull the corner to resize.'; });
+    };
+    $$('.wbtn', m).forEach(b => b.onclick = () => { who = b.dataset.w; arm = null; drawTypes(); });
+    const boxHtml = f => `<span style="overflow:hidden;text-overflow:ellipsis">${FT_ICON[f.type]} ${esc(f.label || FT[f.type])}${f.required && !AUTO_T.includes(f.type) ? ' *' : ''}</span><i class="rh"></i>`;
+    const summary = () => {
+      const c = k => fields.filter(f => f.who === k).length;
+      $('#fsum', m).innerHTML = fields.length ? `${fields.length} field(s): ${c('goodpwr')} GOODPWR · ${c('affiliate')} affiliate · ${c('countersigner')} countersigner${fields.some(f => !isPlaced(f)) ? ` · ${fields.filter(f => !isPlaced(f)).length} not placed (listed on the record page)` : ''}` : 'No fields yet — the affiliate just reads it and signs/confirms.';
+    };
+    const drawProps = () => {
+      const f = fields.find(x => x.id === sel);
+      if (!f) { $('#fp', m).innerHTML = '<div class="tiny muted">Click a field on the page to edit it.</div>'; summary(); return; }
+      $('#fp', m).innerHTML = `<div class="row" style="margin-bottom:8px"><b class="small">Selected field</b><span class="spacer"></span><button type="button" class="btn xs ghost" id="fdel">🗑 Delete</button></div>
+        <div class="fld"><label class="f">Label</label><input class="in" id="fl" value="${esc(f.label)}"></div>
+        <div class="grid2"><div class="fld"><label class="f">Who</label><select class="in" id="fw">${Object.keys(WHO).map(k => `<option value="${k}" ${f.who === k ? 'selected' : ''}>${WHO[k].short}</option>`).join('')}</select></div>
+        <div class="fld"><label class="f">Type</label><select class="in" id="ft">${TYPES_FOR[f.who].map(t => `<option value="${t}" ${f.type === t ? 'selected' : ''}>${FT[t]}</option>`).join('')}</select></div></div>
+        ${AUTO_T.includes(f.type) ? `<div class="tiny muted">${f.type === 'signature' ? 'Their drawn/typed signature goes here.' : 'Filled in automatically when they sign.'}</div>` : `<label class="row small"><input type="checkbox" id="fr" ${f.required ? 'checked' : ''}> Required</label>`}`;
+      $('#fl', m).oninput = e => { f.label = e.target.value; const b = $(`.fb[data-fid="${f.id}"]`, m); if (b) b.innerHTML = boxHtml(f); };
+      $('#fw', m).onchange = e => { f.who = e.target.value; if (!TYPES_FOR[f.who].includes(f.type)) f.type = TYPES_FOR[f.who][0]; if (f.who === 'countersigner') setChk('nc', true); drawPages(); drawProps(); };
+      $('#ft', m).onchange = e => { f.type = e.target.value; if (f.type === 'signature' && f.who === 'affiliate') setChk('ns', true); drawPages(); drawProps(); };
+      if ($('#fr', m)) $('#fr', m).onchange = e => { f.required = e.target.checked; drawPages(); };
+      $('#fdel', m).onclick = () => { fields = fields.filter(x => x !== f); sel = null; drawPages(); drawProps(); };
+      summary();
+    };
+    const drawPages = () => {
+      if (!pages) return;
+      pageViewer($('#pv', m), pages, fields, f => ({ html: boxHtml(f), cls: 'edit' + (f.id === sel ? ' sel' : '') }));
+      $$('.pg', m).forEach(pg => {
+        pg.classList.toggle('arm', !!arm);
+        pg.addEventListener('pointerdown', e => {
+          if (!arm || e.target.closest('.fb')) return;
+          const r = pg.getBoundingClientRect(), [w, h] = DEF_SIZE[arm];
+          const x = Math.min(100 - w, Math.max(0, (e.clientX - r.left) / r.width * 100 - 1)), y = Math.min(100 - h, Math.max(0, (e.clientY - r.top) / r.height * 100 - h / 2));
+          const n = fields.filter(f => f.type === arm).length + 1;
+          const f = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: AUTO_T.includes(arm) ? FT[arm] : FT[arm] + (n > 1 ? ' ' + n : ''), type: arm, who, required: true, page: Number(pg.dataset.p), x: +x.toFixed(2), y: +y.toFixed(2), w, h };
+          if (who === 'countersigner') setChk('nc', true); if (who === 'affiliate' && arm === 'signature') setChk('ns', true);
+          fields.push(f); sel = f.id; arm = null; drawTypes(); drawPages(); drawProps(); $('#hint', m).textContent = 'Placed! Drag to move · pull the corner to resize · edit the label on the right.';
+        });
+      });
+      $$('.fb', m).forEach(b => {
+        const f = fields.find(x => x.id === b.dataset.fid);
+        b.addEventListener('pointerdown', e => {
+          e.stopPropagation(); sel = f.id; $$('.fb', m).forEach(x => x.classList.toggle('sel', x === b)); drawProps();
+          const pg = b.closest('.pg'), r = pg.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, ox = f.x, oy = f.y, ow = f.w, oh = f.h;
+          const resize = e.target.classList.contains('rh');
+          b.setPointerCapture(e.pointerId);
+          const mv = ev => {
+            const dx = (ev.clientX - sx) / r.width * 100, dy = (ev.clientY - sy) / r.height * 100;
+            if (resize) { f.w = +Math.max(1.5, Math.min(100 - f.x, ow + dx)).toFixed(2); f.h = +Math.max(1.2, Math.min(100 - f.y, oh + dy)).toFixed(2); b.style.width = f.w + '%'; b.style.height = f.h + '%'; }
+            else { f.x = +Math.max(0, Math.min(100 - f.w, ox + dx)).toFixed(2); f.y = +Math.max(0, Math.min(100 - f.h, oy + dy)).toFixed(2); b.style.left = f.x + '%'; b.style.top = f.y + '%'; }
+          };
+          const up = () => { b.removeEventListener('pointermove', mv); b.removeEventListener('pointerup', up); };
+          b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up);
+        });
       });
     };
-    drawF();
-    $('#addG', m).onclick = () => { fields.push({ label: '', type: 'text', who: 'goodpwr', required: true }); drawF(); };
-    $('#addA', m).onclick = () => { fields.push({ label: '', type: 'text', who: 'affiliate', required: true }); drawF(); };
+    const esc_ = e => { if (e.key === 'Escape' && arm) { arm = null; drawTypes(); drawPages(); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { fields = fields.filter(x => x.id !== sel); sel = null; drawPages(); drawProps(); } };
+    document.addEventListener('keydown', esc_);
+    const close = () => { document.removeEventListener('keydown', esc_); m.remove(); };
+    drawTypes(); drawProps();
+    if (edit) api('tplPages', { id: edit.id }, { quiet: true }).then(r => { pages = r.pages; drawPages(); }).catch(e => $('#pv', m).innerHTML = `<div class="alert bad">${esc(e.message)}</div>`);
     if (!edit) $('#docfile', m).onchange = async e => {
       const file = e.target.files[0]; if (!file) return;
-      $('#thumbs', m).innerHTML = '<div class="empty">Reading pages…</div>';
+      $('#pv', m).innerHTML = '<div class="pgv"><div class="empty">Reading pages…</div></div>';
       try {
-        pages = await fileToPages(file, (i, n) => $('#thumbs', m).innerHTML = `<div class="empty">Reading page ${i} of ${n}…</div>`);
+        const b64 = await fileToPages(file, (i, n) => $('#pv', m).innerHTML = `<div class="pgv"><div class="empty">Reading page ${i} of ${n}…</div></div>`);
+        pages = b64.map(b => 'data:image/jpeg;base64,' + b);
         source = file.size <= 15 * 1024 * 1024 ? await readFile(file) : null;
-        $('#thumbs', m).innerHTML = pages.map((b, i) => `<div class="tiny muted">Page ${i + 1}</div><img src="data:image/jpeg;base64,${b}" style="width:100%;border:1px solid var(--line);margin-bottom:8px">`).join('');
         if (!$('#dn', m).value) $('#dn', m).value = file.name.replace(/\.[^.]+$/, '');
-      } catch (er) { pages = null; $('#thumbs', m).innerHTML = `<div class="alert bad">${esc(er.message)}</div>`; }
+        drawPages();
+      } catch (er) { pages = null; $('#pv', m).innerHTML = `<div class="alert bad">${esc(er.message)}</div>`; }
     };
-    $('[data-c]', m).onclick = () => m.remove();
+    $('[data-c]', m).onclick = close;
+    $('.x', m).onclick = close;
     $('[data-s]', m).onclick = async () => {
+      if (fields.some(f => f.who === 'countersigner')) setChk('nc', true);
       const body = { name: $('#dn', m).value, desc: $('#dd2', m).value, needsSign: $('#ns', m).checked, needsCountersign: $('#nc', m).checked, fields, library: $('#lib', m).checked };
-      if (fields.some(f => !f.label.trim())) return toast('Please give every field a label.', 'bad');
+      if (fields.some(f => !String(f.label || '').trim())) return toast('Please give every field a label.', 'bad');
       try {
-        if (edit) { await api('tplUpdate', Object.assign({ id: edit.id }, body), { text: 'Saving…' }); m.remove(); toast('Saved', 'ok'); this.load(true); return; }
+        if (edit) { await api('tplUpdate', Object.assign({ id: edit.id }, body), { text: 'Saving…' }); close(); toast('Saved', 'ok'); this.load(true); return; }
         if (!pages) return toast('Please choose the document file first.', 'bad');
-        const r = await api('tplCreate', Object.assign(body, { pages, source }), { text: 'Uploading ' + pages.length + ' page(s)…' });
-        m.remove(); toast('Document saved', 'ok'); await this.load(true);
-        if (forAff) this.sendDocModal(r.id, [forAff]); else this.sendDocModal(r.id);
+        const r = await api('tplCreate', Object.assign(body, { pages: pages.map(u => u.split(',')[1]), source }), { text: 'Uploading ' + pages.length + ' page(s)…' });
+        close(); toast('Document saved', 'ok'); await this.load(true);
+        this.sendDocModal(r.id, forAff ? [forAff] : null);
       } catch (er) { toast(er.message, 'bad'); }
     };
   },
@@ -1629,20 +1832,28 @@ const Staff = {
   sendDocModal(tid, pre) {
     const t = (this.data.templates || []).find(x => x.id === tid);
     if (!t) return toast('Document not found — refresh and try again.', 'bad');
-    const gf = t.fields.filter(f => f.who === 'goodpwr');
+    const gf = t.fields.filter(f => f.who === 'goodpwr' && !AUTO_T.includes(f.type));
     const list = this.data.affiliates.filter(a => !a.isTest || (pre && pre.includes(a.id)) || this.showTests).sort((x, y) => x.company.localeCompare(y.company));
     const single = pre && pre.length === 1;
-    const m = modal({ size: 'mid', kicker: 'Send', title: esc(t.name), body: `
-      ${gf.length ? `<div class="sec-t" style="font-size:17px">GOODPWR details${single ? '' : ' <span class="tiny muted" style="font-family:Jost">— same for everyone you pick (send separately if they differ)</span>'}</div>
+    const hasPlaced = t.fields.some(isPlaced);
+    const m = modal({ size: hasPlaced ? 'wide' : 'mid', kicker: 'Send', title: esc(t.name), body: `${hasPlaced ? '<div style="display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start"><div id="spv"><div class="empty">Loading preview…</div></div><div>' : ''}
+      ${gf.length ? `<div class="sec-t" style="font-size:17px">Fill in the GOODPWR fields${single ? '' : ' <span class="tiny muted" style="font-family:Jost">— same for everyone you pick (send separately if they differ)</span>'}</div>${hasPlaced ? '<div class="tiny muted" style="margin:-6px 0 8px">You\'ll see them appear on the document as you type.</div>' : ''}
         ${gf.map(f => `<div class="fld"><label class="f">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>${fieldInput(f, '', 'gv')}</div>`).join('')}` : ''}
       ${single ? `<div class="alert info small">Sending to <b>${esc(this.aff(pre[0]).company)}</b></div>` : `
         <div class="sec-t" style="font-size:17px">Send to</div>
         <div class="row" style="margin-bottom:6px"><input class="in" id="sq" placeholder="Search…" style="max-width:240px"><button class="link small" id="sa">Select all</button><button class="link small" id="sn">None</button><span class="spacer"></span><span class="small"><b id="sc">0</b> selected</span></div>
         <div class="fu-list">${list.map(a => `<label class="fu-item" data-n="${esc(a.company.toLowerCase())}"><input type="checkbox" value="${a.id}" ${pre && pre.includes(a.id) ? 'checked' : ''}><div style="flex:1"><b>${esc(a.company)}</b> ${a.isTest ? '<span class="tag test">TEST</span>' : ''}<div class="tiny muted">${esc(a.type)} · ${this.isActive(a) ? 'Active' : 'Onboarding'}${a.email ? '' : ' · no email yet'}</div></div></label>`).join('')}</div>`}
       <div class="fld" style="margin-top:14px"><label class="f">Message in the email <span class="muted">(optional)</span></label><textarea class="in" id="smsg" style="min-height:60px"></textarea></div>
-      <label class="opt"><input type="checkbox" id="semail" checked><div>Email them now</div></label>`,
+      <label class="opt"><input type="checkbox" id="semail" checked><div>Email them now</div></label>${hasPlaced ? '</div></div>' : ''}`,
       foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>Send</button>` });
     const cnt = () => { if ($('#sc', m)) $('#sc', m).textContent = $$('.fu-item input:checked', m).length; };
+    if (hasPlaced) {
+      let pv = null;
+      const drawPv = () => { if (!pv) return; const vals = readFields(m, 'gv');
+        pageViewer($('#spv', m), pv, t.fields, f => f.who === 'goodpwr' && vals[f.id] && vals[f.id] !== 'No' ? { html: esc(fmtField(f, vals[f.id])), cls: 'val' } : { html: `<span>${FT_ICON[f.type]} ${esc(f.label)}</span>`, style: f.who !== 'goodpwr' ? 'opacity:.55' : '' }); };
+      api('tplPages', { id: t.id }, { quiet: true }).then(r => { pv = r.pages; drawPv(); }).catch(e => $('#spv', m).innerHTML = `<div class="alert bad">${esc(e.message)}</div>`);
+      $$('.gv', m).forEach(i => i.addEventListener('input', drawPv)); $$('.gv', m).forEach(i => i.addEventListener('change', drawPv));
+    }
     $$('.fu-item input', m).forEach(i => i.onchange = cnt); cnt();
     if ($('#sa', m)) { $('#sa', m).onclick = () => { $$('.fu-item', m).filter(x => x.style.display !== 'none').forEach(x => $('input', x).checked = true); cnt(); }; $('#sn', m).onclick = () => { $$('.fu-item input', m).forEach(i => i.checked = false); cnt(); }; $('#sq', m).oninput = e => $$('.fu-item', m).forEach(x => x.style.display = x.dataset.n.includes(e.target.value.toLowerCase()) ? '' : 'none'); }
     $('[data-c]', m).onclick = () => m.remove();
