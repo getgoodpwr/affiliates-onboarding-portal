@@ -302,6 +302,7 @@ table.tb tr.r:hover td{background:#fff7f3}
 .setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}
 .code{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;background:var(--cream);padding:6px 8px;border-radius:8px}
 .testbar{background:#2f2a4a;color:#fff;text-align:center;padding:8px;font-size:13.5px}
+.pg{container-type:inline-size}
 </style>
 </head>
 <body>
@@ -556,6 +557,30 @@ async function composePages(pages, fields, vals, sigs, people) {
   }
   return out;
 }
+
+/* ---------- IRS Form W-9 page 1: where each answer goes (percent of the page) ---------- */
+const W9_TC = [['Individual/sole proprietor', 12.0, 22.8], ['C corporation', 29.4, 22.8], ['S corporation', 41.2, 22.8], ['Partnership', 52.9, 22.8], ['Trust/estate', 63.5, 22.8], ['LLC', 12.0, 24.5], ['Other', 12.0, 29.1]];
+const W9_FIELDS = (() => {
+  const F = (id, x, y, w, h, type) => ({ id, x, y, w, h, page: 0, who: 'affiliate', type: type || 'text' });
+  const L = [F('name', 11.8, 13.9, 82, 2.4), F('business', 11.8, 18.06, 82, 1.45), F('llcClass', 68.4, 24.4, 4.5, 1.1), F('otherClass', 26.7, 28.5, 46.3, 1.7),
+    F('flowThrough', 71.9, 33.2, 1.3, 1.0, 'checkbox'), F('exemptPayee', 88.9, 24.5, 5.2, 1.1), F('fatca', 81.7, 29.1, 12.4, 1.2),
+    F('address', 11.8, 36.1, 51.3, 1.6), F('cityStateZip', 11.8, 39.15, 51.3, 1.6), F('requester', 64.3, 36.2, 29.4, 4.4, 'longtext'), F('accounts', 11.8, 42.2, 82, 1.6),
+    F('sig', 19.6, 72.6, 42.4, 3.2, 'signature'), F('date', 66.2, 73.6, 25.3, 2.0, 'datesigned')];
+  W9_TC.forEach((t, i) => L.push(F('tc' + i, t[1], t[2], 1.25, 0.97, 'checkbox')));
+  [870, 900, 930, 990, 1020, 1080, 1110, 1140, 1170].forEach((px, i) => L.push(F('ssn' + i, px / 12.75, 47.0, 2.35, 3.0)));
+  [870, 900, 960, 990, 1020, 1050, 1080, 1110, 1140].forEach((px, i) => L.push(F('ein' + i, px / 12.75, 53.0, 2.35, 3.0)));
+  return L;
+})();
+function w9Vals(v) {
+  const o = { name: v.name, business: v.business, otherClass: v.taxClass === 'Other' ? v.otherClass : '', llcClass: v.taxClass === 'LLC' ? String(v.llcClass || '').toUpperCase() : '',
+    flowThrough: v.flowThrough === 'Yes' ? 'Yes' : 'No', exemptPayee: v.exemptPayee, fatca: v.fatca, address: v.address, cityStateZip: v.cityStateZip, accounts: v.accounts,
+    requester: 'GOODPWR Solar LLC, 16615 W 93RD PL, ARVADA, CO 80007' };
+  W9_TC.forEach((t, i) => o['tc' + i] = v.taxClass === t[0] ? 'Yes' : 'No');
+  const d = String(v.tin || '').replace(/\D/g, '').split('');
+  for (let i = 0; i < 9; i++) { o['ssn' + i] = v.tinType === 'SSN' ? d[i] || '' : ''; o['ein' + i] = v.tinType === 'EIN' ? d[i] || '' : ''; }
+  return o;
+}
+function todayCT() { return new Date().toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: '2-digit', day: '2-digit', year: 'numeric' }); }
 // Renders pages with field boxes. boxFn(f) returns { html, cls, style } for each placed field.
 function pageViewer(el, pages, fields, boxFn) {
   el.innerHTML = `<div class="pgv">${pages.map((src, i) => `<div class="pg" data-p="${i}"><span class="pn">${i + 1}</span><img src="${src.indexOf('data:') === 0 ? src : 'data:image/jpeg;base64,' + src}">
@@ -858,6 +883,19 @@ const Portal = {
       return v;
     };
     const preview = async () => {
+      if (x.key === 'w9') {
+        try {
+          if (!this._w9) this._w9 = (await api('portalDoc', { token: this.token, key: 'w9', client: await client() }, { quiet: true })).pages;
+          const vals = w9Vals(values()), sig = { name: $('#sg_name').value, date: todayCT() };
+          pageViewer($('#docv'), this._w9, W9_FIELDS, f => {
+            if (f.type === 'signature') return { html: '<span class="tiny">Sign here</span>', style: 'background:rgba(255,214,102,.35)' };
+            const t = f.type === 'datesigned' ? sig.date : f.type === 'checkbox' ? (vals[f.id] === 'Yes' ? '✔' : '') : f.id.indexOf('ssn') === 0 || f.id.indexOf('ein') === 0 ? (vals[f.id] ? '•' : '') : vals[f.id];
+            const fs = f.id === 'name' ? 1.7 : f.id === 'requester' ? 1.25 : /^(ssn|ein)/.test(f.id) ? 1.9 : f.type === 'checkbox' ? 1.2 : 1.4;
+            return { html: esc(t || ''), cls: 'val', style: `background:transparent;color:#1d2b5e;font-weight:bold;white-space:normal;overflow:hidden;font-size:${fs}cqw;line-height:1.1;padding:0 2px` };
+          });
+        } catch (e) { $('#docv').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+        return;
+      }
       try {
         const v = values(); if (x.key === 'ach') { delete v.account; delete v.accountConfirm; delete v.routing; } if (x.key === 'w9') delete v.tin;
         const r = await api('portalDoc', { token: this.token, key: x.key, values: v, client: await client() }, { quiet: true });
@@ -866,6 +904,7 @@ const Portal = {
     };
     preview();
     $('#refresh').onclick = preview;
+    if (x.key === 'w9') { let tm; el.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(preview, 250); }); el.addEventListener('change', preview); }
     $('#signbtn').onclick = async () => {
       if (!vb.token()) { toast('Please verify your email first (Step: Sign).', 'bad'); $('#vbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       if (!$('#consent').checked) { toast('Please tick the box to agree to sign electronically.', 'bad'); return; }
@@ -874,8 +913,11 @@ const Portal = {
       const ok = await confirmBox('Ready to sign?', `You are signing the <b>${esc(x.label)}</b> as <b>${esc(name)}</b>.<br><br>Your verified email, the time, your IP address and device will be recorded with your signature.`, 'Yes, sign it');
       if (!ok) return;
       try {
+        const sigPng = await pad.png();
+        let pagesOut = null;
+        if (x.key === 'w9') { loading(true, 'Preparing your W-9…'); pagesOut = await composePages([this._w9[0]], W9_FIELDS, w9Vals(values()), { affiliate: sigPng }, { affiliate: { name, title: $('#sg_title').value, date: todayCT() } }); }
         const d = await api('portalSign', { token: this.token, key: x.key, vtoken: vb.token(), consent: true, signerName: name, signerTitle: $('#sg_title').value,
-          sigPng: await pad.png(), values: values(), client: await client() }, { text: 'Signing your document…' });
+          sigPng, values: values(), pagesOut, client: await client() }, { text: 'Signing your document…' });
         await this.reload(d);
         toast('Signed! Thank you.', 'ok');
         this.home();
