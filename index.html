@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affiliate Portal · GOODPWR Solar</title>
+<link rel="icon" id="favicon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Allura&family=Jost:wght@300;400;500;600&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#fbf6f2; --paper:#fffdfb; --blush:#f4e4dd; --blush2:#efd6cc; --blush3:#e7c3b5;
+  --rose:#b06f5f; --rose-d:#8f5446; --brown:#3b2a26; --brown2:#5a443e; --muted:#8a6f67; --line:#eddcd4;
+  --gold:#c49a6c; --ok:#5d8a68; --ok-bg:#e6f0e7; --warn:#b5863a; --warn-bg:#f8ecd7; --bad:#b4534a; --bad-bg:#f8e2dc;
+  --info:#7c6aa6; --info-bg:#ece7f5; --gray-bg:#f1ebe8;
+  --r:18px; --shadow:0 10px 30px rgba(120,80,60,.08), 0 2px 6px rgba(120,80,60,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Jost',system-ui,sans-serif;color:var(--brown);background:var(--cream);font-size:15px;line-height:1.5;
+  background-image:radial-gradient(1200px 500px at 85% -10%,#f6e3da 0,transparent 60%),radial-gradient(900px 500px at -10% 110%,#f3e6df 0,transparent 60%);
+  background-attachment:fixed;min-height:100vh}
+h1,h2,h3,.serif{font-family:'DM Serif Display',Georgia,serif;font-weight:400;letter-spacing:.2px;margin:0}
+.script{font-family:'Allura',cursive;color:var(--rose);font-weight:400}
+a{color:var(--rose-d)}
+button,input,select,textarea{font-family:inherit;font-size:15px;color:var(--brown)}
+.hidden{display:none!important}
+.muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+
+/* buttons */
+.btn{border:0;border-radius:40px;padding:11px 20px;font-weight:500;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;
+  background:var(--brown);color:#fff;transition:.15s;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#2a1d1a;transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.rose{background:var(--rose)} .btn.rose:hover{background:var(--rose-d)}
+.btn.soft{background:var(--blush);color:var(--brown)} .btn.soft:hover{background:var(--blush2)}
+.btn.ghost{background:transparent;color:var(--brown);border:1.5px solid var(--line)} .btn.ghost:hover{border-color:var(--blush3);background:#fff}
+.btn.ok{background:var(--ok)} .btn.bad{background:var(--bad)} .btn.warn{background:var(--warn)}
+.btn.sm{padding:7px 14px;font-size:13px} .btn.xs{padding:4px 10px;font-size:12px}
+.btn.big{padding:15px 28px;font-size:16px}
+.link{background:none;border:0;color:var(--rose-d);cursor:pointer;text-decoration:underline;padding:0;font-size:inherit}
+
+/* cards & inputs */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px}
+.card h3{font-size:22px;margin-bottom:6px}
+label.f{display:block;font-size:13px;font-weight:500;color:var(--brown2);margin:0 0 6px}
+label.f .req{color:var(--rose)}
+.in,select.in,textarea.in{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 13px;outline:none;transition:.15s}
+.in:focus{border-color:var(--rose);box-shadow:0 0 0 4px rgba(176,111,95,.12)}
+.in.err{border-color:var(--bad);background:#fff8f6}
+textarea.in{min-height:90px;resize:vertical}
+.fld{margin-bottom:14px}
+.help{font-size:12.5px;color:var(--muted);margin-top:5px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:30px;padding:6px 12px;cursor:pointer;font-size:13.5px;user-select:none}
+.chip.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.chip.static{cursor:default;padding:3px 10px;font-size:12px;background:var(--blush);border-color:var(--blush)}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;background:#fff;margin-bottom:8px}
+.opt:hover{border-color:var(--blush3)}
+.opt.on{border-color:var(--rose);background:#fff8f5}
+.opt input{margin-top:4px;accent-color:var(--rose)}
+input[type=checkbox],input[type=radio]{accent-color:var(--rose);width:17px;height:17px}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:30px;padding:3px 11px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.pill:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.8}
+.p-gray{background:var(--gray-bg);color:#8b7d78} .p-ok{background:var(--ok-bg);color:var(--ok)} .p-warn{background:var(--warn-bg);color:var(--warn)}
+.p-bad{background:var(--bad-bg);color:var(--bad)} .p-info{background:var(--info-bg);color:var(--info)} .p-rose{background:var(--blush);color:var(--rose-d)}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600;letter-spacing:.4px}
+.tag.test{background:#2f2a4a;color:#fff} .tag.fee{background:var(--blush);color:var(--rose-d)}
+
+/* alerts */
+.alert{border-radius:14px;padding:12px 16px;margin:12px 0;font-size:14px}
+.alert.bad{background:var(--bad-bg);border-left:4px solid var(--bad)}
+.alert.ok{background:var(--ok-bg);border-left:4px solid var(--ok)}
+.alert.warn{background:var(--warn-bg);border-left:4px solid var(--warn)}
+.alert.info{background:var(--blush);border-left:4px solid var(--rose)}
+
+/* brush title */
+.brush{position:relative;display:inline-block;padding:8px 26px 4px}
+.brush:before{content:'';position:absolute;inset:6px -6px 0 -6px;background:linear-gradient(100deg,rgba(243,222,214,.0) 0,rgba(243,222,214,.95) 8%,rgba(240,214,204,.95) 90%,rgba(243,222,214,0) 100%);
+  border-radius:40% 55% 45% 60%/60% 40% 55% 45%;transform:rotate(-1.5deg);z-index:0;filter:blur(.3px)}
+.brush>*{position:relative;z-index:1}
+.brand-a{font-family:'DM Serif Display',serif;font-size:34px;line-height:1;color:var(--brown)}
+.brand-b{font-family:'Allura',cursive;font-size:40px;line-height:.8;color:var(--rose);display:block;margin:-4px 0 0 22px}
+.swash{height:3px;width:70%;margin:4px 0 0 24px;border-radius:3px;background:linear-gradient(90deg,var(--rose),transparent);opacity:.6}
+
+/* toast / modal / loader */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:380px}
+.toast{background:var(--brown);color:#fff;padding:12px 16px;border-radius:14px;box-shadow:var(--shadow);font-size:14px;animation:up .2s}
+.toast.bad{background:var(--bad)} .toast.ok{background:var(--ok)}
+@keyframes up{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.overlay{position:fixed;inset:0;background:rgba(59,42,38,.35);backdrop-filter:blur(3px);z-index:900;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.modal{background:var(--paper);border-radius:22px;box-shadow:0 30px 80px rgba(59,42,38,.25);width:100%;max-width:560px;padding:26px;animation:up .2s}
+.modal.wide{max-width:1100px}
+.modal.mid{max-width:760px}
+.modal-h{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.modal-h h2{font-size:26px}
+.x{margin-left:auto;background:var(--blush);border:0;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;flex:none}
+.modal-f{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+#loader{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(251,246,242,.6);backdrop-filter:blur(2px)}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--blush2);border-top-color:var(--rose);animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loadtxt{margin-top:12px;font-size:14px;color:var(--muted);text-align:center}
+
+/* ============ AFFILIATE PORTAL ============ */
+.pt{max-width:980px;margin:0 auto;padding:22px 18px 60px}
+.pt-head{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.logo-badge{background:#111;border-radius:16px;padding:8px 14px;display:inline-flex;align-items:center}
+.logo-badge img{height:46px;display:block}
+.logo-badge .fallback{color:#e5c07b;font-family:'DM Serif Display',serif;font-size:20px;letter-spacing:2px}
+.hero{text-align:center;padding:26px 10px 10px}
+.hero .script{font-size:54px;line-height:.9}
+.hero h1{font-size:40px;margin:2px 0 8px}
+.prog{max-width:520px;margin:18px auto 0}
+.bar{height:10px;border-radius:10px;background:var(--blush);overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--rose),var(--gold));border-radius:10px;transition:width .5s}
+.group-t{display:flex;align-items:center;gap:10px;margin:28px 0 10px}
+.group-t h3{font-size:22px}
+.group-t .line{flex:1;height:1px;background:var(--line)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.item{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;gap:13px;align-items:center;cursor:pointer;transition:.15s;box-shadow:0 3px 10px rgba(120,80,60,.04)}
+.item:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--blush3)}
+.item .ic{width:44px;height:44px;border-radius:14px;background:var(--blush);display:flex;align-items:center;justify-content:center;flex:none;font-size:19px}
+.item.done .ic{background:var(--ok-bg)} .item.fix .ic{background:var(--bad-bg)}
+.item .t{font-weight:500}
+.item .s{margin-top:3px}
+.step{animation:up .2s}
+.step-head{margin:14px 0 6px}
+.step-head .script{font-size:34px;line-height:1}
+.step-head h2{font-size:34px}
+.docwrap{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start;margin-top:16px}
+@media(max-width:900px){.docwrap{grid-template-columns:1fr}}
+.docview{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;max-height:78vh;overflow:auto;box-shadow:inset 0 -12px 12px -12px rgba(0,0,0,.08)}
+.docview.short{max-height:420px}
+.sticky{position:sticky;top:14px}
+.sec-t{font-family:'DM Serif Display',serif;font-size:19px;margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+.sec-t .n{width:26px;height:26px;border-radius:50%;background:var(--rose);color:#fff;font-family:'Jost';font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.slot{border:1.5px dashed var(--blush3);border-radius:16px;padding:16px;margin-bottom:12px;background:#fff}
+.slot.has{border-style:solid;border-color:var(--line)}
+.slot .file{display:flex;gap:8px;align-items:center;background:var(--cream);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13.5px}
+.drop{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:12px;background:var(--blush);padding:14px;cursor:pointer;font-weight:500;text-align:center}
+.drop:hover{background:var(--blush2)}
+.drop input{display:none}
+.verify{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:14px}
+.verify.ok{background:var(--ok-bg);border-color:#cfe2d1}
+.codein{letter-spacing:8px;font-size:22px;text-align:center;max-width:200px}
+.sp-tabs{display:flex;gap:6px;margin-bottom:8px}
+.sp-tabs button{border:0;background:var(--blush);border-radius:20px;padding:6px 14px;cursor:pointer}
+.sp-tabs button.on{background:var(--brown);color:#fff}
+.sp-canvas{width:100%;height:150px;border:1.5px solid var(--line);border-radius:14px;background:#fff;touch-action:none;display:block;
+  background-image:linear-gradient(transparent 108px,var(--blush3) 108px,var(--blush3) 109px,transparent 109px)}
+.sp-prev{font-family:'Dancing Script',cursive;font-size:40px;min-height:70px;border-bottom:1.5px solid var(--blush3);padding:6px 4px;color:#1d2b5e}
+.rost{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.rost th{background:var(--blush);text-align:left;padding:9px 8px;font-weight:500;position:sticky;top:0;white-space:nowrap}
+.rost th:first-child{border-radius:10px 0 0 10px} .rost th:last-child{border-radius:0 10px 10px 0}
+.rost td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.rost .in{padding:8px 9px;border-radius:9px;font-size:13.5px;min-width:110px}
+.rost select.in{min-width:80px}
+.scrollx{overflow-x:auto}
+.done-hero{text-align:center;padding:30px}
+.done-hero .script{font-size:60px}
+
+/* ============ STAFF ============ */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login .card{max-width:430px;width:100%;text-align:center;padding:34px}
+.shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.side{background:rgba(255,253,251,.75);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;backdrop-filter:blur(6px)}
+.side .brand{margin:0 0 22px}
+.nav{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:14px;cursor:pointer;color:var(--brown2);font-weight:500}
+.nav:hover{background:var(--blush)}
+.nav.on{background:var(--brown);color:#fff}
+.nav .ico{width:20px;text-align:center}
+.side .me{margin-top:auto;font-size:12.5px;color:var(--muted);padding:10px;border-top:1px solid var(--line)}
+.main{padding:24px 30px 60px;min-width:0}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.topbar h1{font-size:36px}
+.topbar .script{font-size:30px;margin-left:6px}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
+  .side .brand{margin:0 10px 0 0}.side .me{margin:0;border:0}.main{padding:16px}}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow);cursor:default}
+.kpi.click{cursor:pointer}.kpi.click:hover{border-color:var(--blush3)}
+.kpi .v{font-family:'DM Serif Display',serif;font-size:34px;line-height:1.1}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi.accent{background:linear-gradient(135deg,#f6e2d9,#fbefe9)}
+.dgrid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+@media(max-width:1100px){.dgrid{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column}
+.li{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.li:last-child{border-bottom:0}
+.li:hover{background:var(--cream)}
+.empty{color:var(--muted);text-align:center;padding:18px;font-size:14px}
+.hbar{display:grid;grid-template-columns:170px 1fr 60px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px;cursor:pointer}
+.hbar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar .tr{height:16px;background:var(--cream);border-radius:9px;overflow:hidden;display:flex}
+.hbar .tr i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c);vertical-align:-1px}
+.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:700px){.steps4{grid-template-columns:repeat(2,1fr)}}
+.stepbox{background:var(--cream);border-radius:14px;padding:12px;text-align:center}
+.stepbox .v{font-family:'DM Serif Display',serif;font-size:24px}
+.stepbox .l{font-size:12px;color:var(--muted)}
+.cols{display:flex;align-items:flex-end;gap:10px;height:140px;padding-top:10px}
+.cols .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.cols .bars{display:flex;gap:3px;align-items:flex-end;height:110px}
+.cols .bars i{width:14px;border-radius:5px 5px 0 0;display:block}
+table.tb{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14px}
+table.tb th{font-weight:500;color:var(--muted);text-align:left;padding:4px 12px;font-size:12.5px;white-space:nowrap}
+table.tb td{background:var(--paper);padding:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:middle}
+table.tb td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px}
+table.tb td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
+table.tb tr.r{cursor:pointer}
+table.tb tr.r:hover td{background:#fff7f3}
+.mini{height:7px;border-radius:6px;background:var(--blush);overflow:hidden;width:110px}
+.mini i{display:block;height:100%;background:var(--rose)}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:16px 0;flex-wrap:wrap}
+.tabs button{background:none;border:0;padding:10px 14px;cursor:pointer;border-bottom:2.5px solid transparent;color:var(--muted);font-weight:500}
+.tabs button.on{color:var(--brown);border-bottom-color:var(--rose)}
+.drow{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;background:#fff}
+.drow .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.drow .hd .t{font-weight:600}
+.drow .meta{font-size:12.5px;color:var(--muted);margin-top:4px}
+.drow .files{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.drow .files a{font-size:13.5px}
+.drow .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--cream);border-radius:14px;padding:10px 12px}
+.stat .v{font-weight:600}
+.stat .l{font-size:12px;color:var(--muted)}
+.tl{position:relative;margin-left:14px;border-left:2px solid var(--blush2);padding-left:22px}
+.tl .ev{position:relative;padding:0 0 16px}
+.tl .ev:before{content:'';position:absolute;left:-29px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:3px solid var(--rose)}
+.tl .ev.big:before{background:var(--rose)}
+.tl .gap{font-size:11.5px;color:var(--gold);margin:-6px 0 10px -2px;font-weight:500}
+.tl .when{font-size:12.5px;color:var(--muted)}
+.gantt{position:relative}
+.g-axis{display:grid;grid-template-columns:210px 1fr;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+.g-ticks{position:relative;height:18px}
+.g-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.g-row{display:grid;grid-template-columns:210px 1fr;align-items:center;min-height:34px;border-top:1px dashed var(--line);cursor:pointer}
+.g-row:hover{background:#fff7f3}
+.g-name{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px}
+.g-track{position:relative;height:34px}
+.g-bar{position:absolute;top:10px;height:14px;border-radius:8px;min-width:6px}
+.g-dot{position:absolute;top:8px;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:2px solid #fff;font-size:9px;display:flex;align-items:center;justify-content:center;color:#fff}
+.g-today{position:absolute;top:0;bottom:0;width:2px;background:var(--rose);opacity:.35}
+.feed-day{font-family:'DM Serif Display',serif;font-size:18px;margin:18px 0 6px}
+.feed .e{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.feed .e .tm{width:72px;color:var(--muted);font-size:12.5px;flex:none}
+.fu-list{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:14px}
+.fu-item{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.fu-item:last-child{border-bottom:0}
+.fu-item:hover{background:var(--cream)}
+.seg{display:inline-flex;background:var(--blush);border-radius:30px;padding:4px;gap:4px;margin-bottom:16px}
+.seg button{border:0;background:none;padding:8px 16px;border-radius:30px;cursor:pointer;font-weight:500;color:var(--brown2)}
+.seg button.on{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.06);color:var(--brown)}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}
+.code{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;background:var(--cream);padding:6px 8px;border-radius:8px}
+.testbar{background:#2f2a4a;color:#fff;text-align:center;padding:8px;font-size:13.5px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toasts"></div>
+<div id="loader" class="hidden"><div><div class="spin" style="margin:auto"></div><div class="loadtxt" id="loadtxt">Loading…</div></div></div>
+<script>
+/* ================================================================
+   GOODPWR AFFILIATE PORTAL — index.html (frontend, host on GitHub)
+   1) Paste your Apps Script Web App /exec link below.
+   2) Upload your GoodPWR logo to the same GitHub repo as "goodpwr-logo.png".
+   ================================================================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxLA8KWc5IeERL9KpIDR9vVa89B4goV2eGi4m16KvNQVET6n84zx63cabxAksdB45eoaA/exec';
+const GOODPWR_LOGO = 'goodpwr-logo.png';
+const SUPPORT_EMAIL = 'partnerships@getgoodpwr.com';
+
+/* ---------------- helpers ---------------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const DAY = 86400000;
+function fmtD(iso) { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? esc(iso) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+function fmtDT(iso) { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? esc(iso) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+function fmtT(iso) { const d = new Date(iso); return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+function dur(ms) {
+  if (ms === null || ms === undefined || isNaN(ms) || ms < 0) return '—';
+  const m = Math.round(ms / 60000);
+  if (m < 60) return m + 'm';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + 'h ' + (m % 60 ? (m % 60) + 'm' : '');
+  const d = Math.floor(h / 24);
+  return d + 'd' + (h % 24 ? ' ' + (h % 24) + 'h' : '');
+}
+function daysF(ms) { return ms === null || isNaN(ms) ? '—' : ms < DAY ? dur(ms) : Math.round(ms / DAY) + ' days'; }
+function ago(iso) { if (!iso) return '—'; const ms = Date.now() - new Date(iso).getTime(); return ms < 60000 ? 'just now' : dur(ms) + ' ago'; }
+function ms(a, b) { if (!a) return null; return new Date(b || Date.now()).getTime() - new Date(a).getTime(); }
+
+function toast(msg, kind) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (kind || '');
+  t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), kind === 'bad' ? 6500 : 3800);
+}
+let loadN = 0;
+function loading(on, txt) {
+  loadN = Math.max(0, loadN + (on ? 1 : -1));
+  $('#loader').classList.toggle('hidden', loadN === 0);
+  if (on) $('#loadtxt').textContent = txt || 'Working on it…';
+}
+async function api(action, data, opts) {
+  opts = opts || {};
+  if (!opts.quiet) loading(true, opts.text);
+  try {
+    const body = Object.assign({ action }, data || {});
+    if (typeof Staff !== 'undefined' && Staff.session && !body.session && !body.token && !body.cs) body.session = Staff.session;
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!j.ok) {
+      if (String(j.error).startsWith('SESSION:') && typeof Staff !== 'undefined') { Staff.logout(true); }
+      throw new Error(String(j.error).replace(/^(SESSION|VERIFY):\s*/, ''));
+    }
+    return j.data;
+  } catch (e) {
+    if (e instanceof TypeError) throw new Error('Could not reach the server. Please check your internet connection and try again.');
+    throw e;
+  } finally { if (!opts.quiet) loading(false); }
+}
+function modal(o) {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `<div class="modal ${o.size || ''}"><div class="modal-h"><div>${o.kicker ? `<div class="script" style="font-size:28px;line-height:1">${o.kicker}</div>` : ''}<h2>${o.title || ''}</h2></div><button class="x" title="Close">×</button></div>
+    <div class="modal-b">${o.body || ''}</div>${o.foot ? `<div class="modal-f">${o.foot}</div>` : ''}</div>`;
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); if (o.onClose) o.onClose(); };
+  $('.x', ov).onclick = close;
+  ov.addEventListener('mousedown', e => { if (e.target === ov && !o.sticky) close(); });
+  ov.close = close;
+  return ov;
+}
+function confirmBox(title, html, okLabel, kind) {
+  return new Promise(res => {
+    const m = modal({ title, body: `<div>${html}</div>`, foot: `<button class="btn ghost" data-no>Cancel</button><button class="btn ${kind || 'rose'}" data-yes>${okLabel || 'Yes'}</button>`, onClose: () => res(false) });
+    $('[data-no]', m).onclick = () => { m.remove(); res(false); };
+    $('[data-yes]', m).onclick = () => { m.remove(); res(true); };
+  });
+}
+function promptBox(title, label, placeholder, okLabel, kind) {
+  return new Promise(res => {
+    const m = modal({ title, body: `<label class="f">${label}</label><textarea class="in" id="pb_t" placeholder="${esc(placeholder || '')}"></textarea>`,
+      foot: `<button class="btn ghost" data-no>Cancel</button><button class="btn ${kind || 'rose'}" data-yes>${okLabel || 'Save'}</button>`, onClose: () => res(null) });
+    setTimeout(() => $('#pb_t', m).focus(), 50);
+    $('[data-no]', m).onclick = () => { m.remove(); res(null); };
+    $('[data-yes]', m).onclick = () => { const v = $('#pb_t', m).value.trim(); if (!v) { toast('Please type a note.', 'bad'); return; } m.remove(); res(v); };
+  });
+}
+let CLIENT = null;
+async function client() {
+  if (CLIENT) return CLIENT;
+  const c = { ua: navigator.userAgent, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || '') + ' (UTC' + (-new Date().getTimezoneOffset() / 60 >= 0 ? '+' : '') + (-new Date().getTimezoneOffset() / 60) + ')', ip: '' };
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
+    const r = await fetch('https://api.ipify.org?format=json', { signal: ctl.signal }); clearTimeout(t);
+    c.ip = (await r.json()).ip || '';
+  } catch (e) { c.ip = ''; }
+  CLIENT = c;
+  return c;
+}
+function readFile(file) {
+  return new Promise((res, rej) => {
+    if (!file) return rej(new Error('No file chosen.'));
+    if (file.size > 15 * 1024 * 1024) return rej(new Error('That file is over 15 MB. Please choose a smaller file.'));
+    const r = new FileReader();
+    r.onload = () => res({ fileName: file.name, mime: file.type || 'application/octet-stream', b64: String(r.result).split(',')[1] });
+    r.onerror = () => rej(new Error('Could not read that file.'));
+    r.readAsDataURL(file);
+  });
+}
+function openB64(o, win) {
+  const bytes = Uint8Array.from(atob(o.b64), c => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: o.mime }));
+  if (win) win.location = url; else window.open(url, '_blank');
+}
+const DOC_STATUS = {
+  'Not Started': 'p-gray', 'Submitted': 'p-info', 'Awaiting Countersign': 'p-warn', 'Countersigned': 'p-warn', 'Signed': 'p-info',
+  'Approved': 'p-ok', 'Completed': 'p-ok', 'Rejected': 'p-bad', 'Need More Info': 'p-bad',
+  'Not Sent': 'p-gray', 'Invited': 'p-rose', 'In Progress': 'p-info', 'Under Review': 'p-warn', 'Action Needed': 'p-bad', 'Complete': 'p-ok'
+};
+const LABEL_FOR_AFFILIATE = { 'Submitted': 'Sent for review', 'Awaiting Countersign': 'Signed · waiting for GOODPWR', 'Approved': 'Approved', 'Completed': 'Done', 'Not Started': 'To do', 'Need More Info': 'Needs your update', 'Rejected': 'Needs your update' };
+function pill(s, aff) { return `<span class="pill ${DOC_STATUS[s] || 'p-gray'}">${esc(aff ? (LABEL_FOR_AFFILIATE[s] || s) : s)}</span>`; }
+function logoBadge() { return `<span class="logo-badge"><img src="${GOODPWR_LOGO}" alt="GOODPWR Solar" onerror="this.outerHTML='<span class=fallback>GOODPWR SOLAR</span>'"></span>`; }
+function setFavicon() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e7e0"/><stop offset="1" stop-color="#ecd1c6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><text x="31" y="43" font-family="Georgia,serif" font-weight="700" font-size="36" text-anchor="middle" fill="#3b2a26">A</text><path d="M13 50 C 24 43, 38 57, 52 45" stroke="#b06f5f" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="51" cy="15" r="4" fill="#c49a6c"/></svg>`;
+  $('#favicon').href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+/* ---------------- signature pad ---------------- */
+function sigPad(el, presetName) {
+  el.innerHTML = `<div class="sp-tabs"><button type="button" data-m="draw" class="on">✍ Draw</button><button type="button" data-m="type">Aa Type</button><span class="spacer"></span><button type="button" class="link small sp-clear">Clear</button></div>
+    <div class="sp-d"><canvas class="sp-canvas"></canvas><div class="help">Use your mouse or finger to sign above the line.</div></div>
+    <div class="sp-t hidden"><input class="in sp-name" placeholder="Type your full name" value="${esc(presetName || '')}"><div class="sp-prev"></div></div>`;
+  const cv = $('canvas', el), ctx = cv.getContext('2d');
+  let mode = 'draw', drawn = false, down = false, last = null;
+  function size() { const r = cv.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1; const img = drawn ? cv.toDataURL() : null; cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1d2b5e'; if (img) { const i = new Image(); i.onload = () => ctx.drawImage(i, 0, 0, r.width, r.height); i.src = img; } }
+  setTimeout(size, 30);
+  window.addEventListener('resize', () => { if (document.body.contains(cv)) size(); });
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.addEventListener('pointerdown', e => { down = true; last = pos(e); cv.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.arc(last.x, last.y, 1, 0, 7); ctx.fillStyle = '#1d2b5e'; ctx.fill(); });
+  cv.addEventListener('pointermove', e => { if (!down) return; const p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; drawn = true; });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => down = false));
+  const nameIn = $('.sp-name', el), prev = $('.sp-prev', el);
+  const upd = () => prev.textContent = nameIn.value;
+  nameIn.addEventListener('input', upd); upd();
+  $$('.sp-tabs [data-m]', el).forEach(b => b.onclick = () => {
+    mode = b.dataset.m; $$('.sp-tabs [data-m]', el).forEach(x => x.classList.toggle('on', x === b));
+    $('.sp-d', el).classList.toggle('hidden', mode !== 'draw'); $('.sp-t', el).classList.toggle('hidden', mode !== 'type');
+    if (mode === 'draw') setTimeout(size, 10);
+  });
+  $('.sp-clear', el).onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); drawn = false; nameIn.value = ''; upd(); };
+  return {
+    setName(n) { if (!nameIn.value || nameIn.dataset.auto) { nameIn.value = n; nameIn.dataset.auto = '1'; upd(); } },
+    isEmpty() { return mode === 'draw' ? !drawn : !nameIn.value.trim(); },
+    async png() {
+      if (mode === 'draw') {
+        const o = document.createElement('canvas'); o.width = 600; o.height = 180;
+        o.getContext('2d').drawImage(cv, 0, 0, 600, 180); return o.toDataURL('image/png');
+      }
+      try { await document.fonts.load('64px "Dancing Script"'); } catch (e) {}
+      const o = document.createElement('canvas'); o.width = 600; o.height = 180; const c = o.getContext('2d');
+      c.fillStyle = '#1d2b5e'; let fs = 72; c.font = `600 ${fs}px "Dancing Script", cursive`;
+      while (c.measureText(nameIn.value).width > 560 && fs > 30) { fs -= 4; c.font = `600 ${fs}px "Dancing Script", cursive`; }
+      c.textBaseline = 'middle'; c.fillText(nameIn.value.trim(), 20, 95); return o.toDataURL('image/png');
+    }
+  };
+}
+
+/* ---------------- email identity check (used for every signature) ---------------- */
+function verifyBox(el, o) {
+  const key = 'vt_' + o.scope;
+  const render = () => {
+    const vt = sessionStorage.getItem(key);
+    if (vt) { el.className = 'verify ok'; el.innerHTML = `<b>✓ Email verified.</b> <span class="small muted">You can sign now.</span>`; return; }
+    el.className = 'verify';
+    el.innerHTML = `<div class="small"><b>Step 1 · Verify it's you.</b> To protect your signature, we'll email a 6-digit code to <b>${esc(o.email)}</b>.</div>
+      <div class="row" style="margin-top:10px"><button type="button" class="btn sm soft vb-send">Email me a code</button></div>
+      <div class="vb-code hidden" style="margin-top:10px"><div class="row"><input class="in codein vb-in" maxlength="6" inputmode="numeric" placeholder="••••••"><button type="button" class="btn sm vb-ok">Verify</button><button type="button" class="link small vb-again">Send again</button></div></div>`;
+    const send = async () => {
+      try { const r = await api(o.send, Object.assign({ client: await client() }, o.params), { text: 'Sending your code…' }); $('.vb-code', el).classList.remove('hidden'); $('.vb-in', el).focus(); toast('Code sent to ' + r.sentTo, 'ok'); }
+      catch (e) { toast(e.message, 'bad'); }
+    };
+    $('.vb-send', el).onclick = send; $('.vb-again', el).onclick = send;
+    const ok = async () => {
+      const code = $('.vb-in', el).value.replace(/\D/g, '');
+      if (code.length !== 6) { toast('Please enter the 6-digit code.', 'bad'); return; }
+      try { const r = await api(o.verify, Object.assign({ code, client: await client() }, o.params), { text: 'Checking…' }); sessionStorage.setItem(key, r.vtoken); render(); toast('Verified!', 'ok'); }
+      catch (e) { toast(e.message, 'bad'); }
+    };
+    $('.vb-ok', el).onclick = ok;
+    $('.vb-in', el).addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+  };
+  render();
+  return { token: () => sessionStorage.getItem(key), reset: () => { sessionStorage.removeItem(key); render(); } };
+}
+const CONSENT_TEXT = 'I agree to use electronic records and signatures. I understand my electronic signature is legally binding, the same as signing by hand, and that the time, my verified email, IP address and device will be recorded with it.';
+</script>
+<script>
+/* =====================================================================
+   AFFILIATE PORTAL (opened from the emailed link: ?a=TOKEN)
+   ===================================================================== */
+const ICONS = { form: '✎', sign: '✍', upload: '⇪', online: '🌐', roster: '👥' };
+const Portal = {
+  token: '', d: null,
+  async init(token) {
+    this.token = token;
+    try { this.d = await api('portalLoad', { token, client: await client() }, { text: 'Opening your portal…' }); this.home(); }
+    catch (e) { $('#app').innerHTML = `<div class="pt"><div class="pt-head">${logoBadge()}</div><div class="card" style="margin-top:30px;text-align:center"><h2>We couldn't open your portal</h2><p class="muted">${esc(e.message)}</p><p class="small">Need help? Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p></div></div>`; }
+  },
+  doc(k) { return this.d.docs.find(x => x.key === k); },
+  done(s) { return ['Submitted', 'Awaiting Countersign', 'Completed', 'Approved'].includes(s); },
+  frame(inner) {
+    return `${this.d.isTest ? '<div class="testbar">🧪 TEST MODE — this is a practice portal. Emails go only to the GOODPWR team member who created it.</div>' : ''}
+      <div class="pt"><div class="pt-head">${logoBadge()}<span class="spacer"></span><span class="small muted">Affiliate Onboarding</span></div>${inner}
+      <p class="small muted" style="text-align:center;margin-top:40px">Questions? Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> · Your progress saves automatically.</p></div>`;
+  },
+  home() {
+    const docs = this.d.docs, done = docs.filter(x => this.done(x.status)).length, pct = Math.round(done / docs.length * 100);
+    const fixes = docs.filter(x => ['Rejected', 'Need More Info'].includes(x.status));
+    const groups = [...new Set(docs.map(x => x.group))];
+    const all = done === docs.length;
+    const card = x => {
+      const cls = this.done(x.status) ? 'done' : (['Rejected', 'Need More Info'].includes(x.status) ? 'fix' : '');
+      return `<div class="item ${cls}" data-k="${x.key}"><div class="ic">${this.done(x.status) ? '✓' : ICONS[x.kind] || '•'}</div>
+        <div style="flex:1;min-width:0"><div class="t">${esc(x.label)}</div><div class="s">${pill(x.status, true)}</div></div><div class="muted">›</div></div>`;
+    };
+    $('#app').innerHTML = this.frame(`
+      <section class="hero"><div class="script">${all ? 'All done!' : 'Welcome'}</div><h1>${esc(this.d.profile.companyName || this.d.company)}</h1>
+        <p class="muted" style="max-width:560px;margin:0 auto">${all ? 'Thank you! Everything is in. GOODPWR Solar will review and countersign, and we\'ll email you when each document is complete.' : 'Let\'s get your GOODPWR Solar affiliate onboarding done. Tap any item below to start — you can do them in any order and come back anytime.'}</p>
+        <div class="prog"><div class="row small" style="justify-content:space-between;margin-bottom:6px"><b>${done} of ${docs.length} complete</b><span class="muted">${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+      </section>
+      ${fixes.length ? `<div class="alert bad"><b>${fixes.length} item${fixes.length > 1 ? 's need' : ' needs'} your update:</b> ${fixes.map(f => esc(f.label)).join(', ')}</div>` : ''}
+      ${groups.map(g => `<div class="group-t"><h3>${esc(g)}</h3><div class="line"></div></div><div class="items">${docs.filter(x => x.group === g).map(card).join('')}</div>`).join('')}`);
+    $$('.item').forEach(el => el.onclick = () => this.open(el.dataset.k));
+    window.scrollTo(0, 0);
+  },
+  async reload(d) { this.d = d || await api('portalLoad', { token: this.token }); },
+  open(k) {
+    const x = this.doc(k);
+    const head = `<button class="btn ghost sm" id="back">← Back to my checklist</button>
+      <div class="step-head"><div class="script">${esc(x.group)}</div><h2>${esc(x.label)}</h2><div style="margin-top:6px">${pill(x.status, true)}</div></div>
+      ${['Rejected', 'Need More Info'].includes(x.status) && x.note ? `<div class="alert bad"><b>Note from GOODPWR:</b> ${esc(x.note)}</div>` : ''}
+      <p class="muted">${esc(x.desc)}</p>`;
+    $('#app').innerHTML = this.frame(`<div class="step">${head}<div id="stepbody"></div></div>`);
+    $('#back').onclick = () => this.home();
+    window.scrollTo(0, 0);
+    const body = $('#stepbody');
+    if (x.kind === 'form') this.profileForm(body);
+    else if (x.kind === 'sign') this.signView(body, x);
+    else if (x.kind === 'upload') this.uploadView(body, x);
+    else if (x.kind === 'online') this.onlineView(body, x);
+    else if (x.kind === 'roster') this.rosterView(body, x);
+  },
+
+  /* ---------- Company Info ---------- */
+  profileForm(el) {
+    const p = this.d.profile || {};
+    const mk = new Set(this.d.markets);
+    const f = (id, label, req, val, extra) => `<div class="fld"><label class="f">${label}${req ? ' <span class="req">*</span>' : ''}</label><input class="in" id="pf_${id}" value="${esc(val || '')}" ${extra || ''}></div>`;
+    el.innerHTML = `<div class="card">
+      <div class="sec-t"><span class="n">1</span> Company</div>
+      <div class="grid2">${f('companyName', 'Company Name', 1, p.companyName)}${f('dba', 'DBA (if any)', 0, p.dba)}</div>
+      <div class="grid2">${f('contactName', 'Main contact name', 1, p.contactName)}${f('contactTitle', 'Title', 0, p.contactTitle)}</div>
+      <div class="grid2">${f('phone', 'Phone #', 1, p.phone, 'type="tel"')}${f('email', 'Company Email', 1, p.email, 'type="email"')}</div>
+      <div class="grid2">${f('domain', 'Company email domain', 1, p.domain, 'placeholder="yourcompany.com"')}${f('website', 'Website', 0, p.website)}</div>
+      <p class="help" style="margin-top:-6px">Everyone on your User Roster must have an email at this domain.</p>
+      <div class="sec-t"><span class="n">2</span> Address</div>
+      ${f('address', 'Street address', 1, p.address)}
+      <div class="grid3">${f('city', 'City', 1, p.city)}${f('state', 'State', 1, p.state)}${f('zip', 'ZIP', 1, p.zip)}</div>
+      <div class="sec-t"><span class="n">3</span> Markets &amp; partnership</div>
+      <label class="f">Markets you work in <span class="req">*</span></label>
+      <div class="chips" id="pf_mk">${this.d.allMarkets.map(m => `<span class="chip ${mk.has(m) ? 'on' : ''}" data-m="${m}">${m}</span>`).join('')}</div>
+      <div class="fld" style="margin-top:14px"><label class="f">Partnership Type</label><div><span class="chip static" style="font-size:14px;padding:6px 14px">${esc(this.d.type)}</span> <span class="help">Set by GOODPWR. Contact us if this looks wrong.</span></div></div>
+      <div class="row" style="margin-top:18px"><span class="spacer"></span><button class="btn rose big" id="pf_save">Save company info</button></div></div>`;
+    $$('#pf_mk .chip').forEach(c => c.onclick = () => c.classList.toggle('on'));
+    $('#pf_email').addEventListener('change', e => { const d = e.target.value.split('@')[1]; if (d && !$('#pf_domain').value && !/gmail|yahoo|hotmail|outlook|aol|icloud/.test(d)) $('#pf_domain').value = d.toLowerCase(); });
+    $('#pf_save').onclick = async () => {
+      const prof = {}; ['companyName','dba','contactName','contactTitle','phone','email','domain','website','address','city','state','zip'].forEach(k => prof[k] = $('#pf_' + k).value);
+      prof.markets = $$('#pf_mk .chip.on').map(c => c.dataset.m);
+      try { await this.reload(await api('portalSaveProfile', { token: this.token, profile: prof, client: await client() }, { text: 'Saving…' })); toast('Company info saved!', 'ok'); this.home(); }
+      catch (e) { toast(e.message, 'bad'); }
+    };
+  },
+
+  /* ---------- Sign documents ---------- */
+  async signView(el, x) {
+    if (['Awaiting Countersign', 'Completed', 'Approved'].includes(x.status)) {
+      el.innerHTML = `<div class="card done-hero"><div class="script">Signed</div><h3>Thank you!</h3>
+        <p class="muted">${x.status === 'Awaiting Countersign' ? 'You signed this document on ' + fmtDT(x.signedAt) + '. GOODPWR Solar will countersign it next, and we\'ll email you the fully signed copy.' : 'This document is fully signed. A copy with its Certificate of Completion was emailed to you.'}</p>
+        <button class="btn soft" id="bk2">Back to my checklist</button></div>`;
+      $('#bk2').onclick = () => this.home(); return;
+    }
+    const p = this.d.profile || {};
+    const legal = (p.companyName || '') + (p.dba ? ' dba ' + p.dba : '');
+    let fields = '';
+    if (x.key === 'agreement') {
+      fields = `<div class="sec-t"><span class="n">1</span> Fill in the agreement</div>
+        <div class="fld"><label class="f">Affiliate legal name (with DBA, if any) <span class="req">*</span></label><input class="in" id="v_legalName" value="${esc(legal)}"></div>
+        <label class="f">Exhibit A — Affiliate Process (choose one) <span class="req">*</span></label>
+        ${Object.keys(this.d.options).map(k => `<label class="opt"><input type="radio" name="v_option" value="${k}"><div><b>${esc(this.d.options[k])}</b></div></label>`).join('')}
+        <label class="f" style="margin-top:12px">Exhibit B — GOODPWR services you plan to use <span class="muted">(optional)</span></label>
+        <div class="chips" id="v_services">${this.d.services.map(s => `<span class="chip" data-s="${esc(s)}">${esc(s)}</span>`).join('')}</div>`;
+    } else if (x.key === 'battery' || x.key === 'cobrand') {
+      fields = `<div class="sec-t"><span class="n">1</span> Fill in</div>
+        <div class="fld"><label class="f">Company <span class="req">*</span></label><input class="in" id="v_company" value="${esc(legal)}"></div>`;
+    } else if (x.key === 'ach') {
+      const proof = x.files.find(f => f.slot === 'proof');
+      const g = (id, label, val, req, extra) => `<div class="fld"><label class="f">${label}${req ? ' <span class="req">*</span>' : ''}</label><input class="in" id="v_${id}" value="${esc(val || '')}" ${extra || ''}></div>`;
+      fields = `<div class="sec-t"><span class="n">1</span> Business information</div>
+        <div class="grid2">${g('businessName', 'Business Name', p.companyName, 1)}${g('dba', 'DBA (if applicable)', p.dba)}</div>
+        <div class="grid2">${g('apContact', 'Accounts Payable Contact', '', 1)}${g('phone', 'Phone', p.phone, 1)}</div>
+        ${g('email', 'Email', p.email, 1)}${g('address', 'Business Address', p.address, 1)}${g('cityStateZip', 'City, State ZIP', [p.city, p.state].filter(Boolean).join(', ') + (p.zip ? ' ' + p.zip : ''), 1)}
+        <div class="sec-t"><span class="n">2</span> Banking information</div>
+        <div class="grid2">${g('bankName', 'Bank Name', '', 1)}${g('accountName', 'Account Name', p.companyName, 1)}</div>
+        <label class="f">Account Type <span class="req">*</span></label>
+        <div class="row" style="margin-bottom:12px"><label class="opt" style="margin:0"><input type="radio" name="v_accountType" value="Checking"> Checking</label><label class="opt" style="margin:0"><input type="radio" name="v_accountType" value="Savings"> Savings</label></div>
+        ${g('routing', 'Routing Number (9 digits)', '', 1, 'inputmode="numeric" maxlength="9" autocomplete="off"')}<div class="help" id="rt_help" style="margin-top:-8px;margin-bottom:10px"></div>
+        <div class="grid2">${g('account', 'Account Number', '', 1, 'autocomplete="off"')}${g('accountConfirm', 'Re-type Account Number', '', 1, 'autocomplete="off" onpaste="return false"')}</div>
+        <div class="sec-t"><span class="n">3</span> Required documentation</div>
+        <label class="opt"><input type="radio" name="v_proofType" value="Voided Check"> Voided Check</label>
+        <label class="opt"><input type="radio" name="v_proofType" value="Bank Letter"> Bank Letter Verifying Account Ownership</label>
+        <div class="slot ${proof ? 'has' : ''}" id="achproof">${proof ? `<div class="file">📄 ${esc(proof.name)} <span class="spacer"></span><span class="muted tiny">uploaded ${fmtD(proof.uploadedAt)}</span></div>` : ''}
+        <label class="drop"><input type="file" accept=".pdf,image/*"> ${proof ? 'Replace file' : '⇪ Upload voided check or bank letter'}</label></div>`;
+    }
+    const n = x.key === 'ach' ? 4 : 2;
+    el.innerHTML = `<div class="docwrap">
+      <div><div class="row" style="margin-bottom:8px"><b class="serif" style="font-size:20px">Read the document</b><span class="spacer"></span><button class="btn xs soft" id="refresh">↻ Show my answers in the document</button></div>
+        <div class="docview" id="docv"><div class="empty">Loading document…</div></div></div>
+      <div class="sticky"><div class="card">${fields}
+        <div class="sec-t"><span class="n">${n}</span> Sign</div>
+        <div id="vbox"></div>
+        <label class="opt" style="margin-top:12px"><input type="checkbox" id="consent"><div class="small">${CONSENT_TEXT}</div></label>
+        <div class="grid2"><div class="fld"><label class="f">Your first &amp; last name <span class="req">*</span></label><input class="in" id="sg_name" value="${esc(p.contactName || '')}"></div>
+        <div class="fld"><label class="f">Your title <span class="req">*</span></label><input class="in" id="sg_title" value="${esc(p.contactTitle || '')}"></div></div>
+        <label class="f">Signature <span class="req">*</span></label><div id="spad"></div>
+        <button class="btn rose big" id="signbtn" style="width:100%;margin-top:16px">Sign ${esc(x.label)}</button>
+      </div></div></div>`;
+    $$('.opt input[type=radio]', el).forEach(r => r.addEventListener('change', () => $$(`input[name="${r.name}"]`, el).forEach(o => o.closest('.opt').classList.toggle('on', o.checked))));
+    $$('#v_services .chip').forEach(c => c.onclick = () => c.classList.toggle('on'));
+    const pad = sigPad($('#spad'), p.contactName);
+    $('#sg_name').addEventListener('input', e => pad.setName(e.target.value));
+    const vb = verifyBox($('#vbox'), { scope: 'aff_' + this.token, email: this.d.email, send: 'portalSendCode', verify: 'portalVerify', params: { token: this.token, key: x.key } });
+    if (x.key === 'ach') {
+      const rt = $('#v_routing');
+      rt.addEventListener('input', () => {
+        const v = rt.value.replace(/\D/g, ''); rt.value = v;
+        const d = v.split('').map(Number);
+        const okSum = v.length === 9 && (3 * (d[0] + d[3] + d[6]) + 7 * (d[1] + d[4] + d[7]) + (d[2] + d[5] + d[8])) % 10 === 0;
+        $('#rt_help').innerHTML = !v ? '' : v.length < 9 ? `${v.length}/9 digits` : okSum ? '<span style="color:var(--ok)">✓ Looks like a valid routing number</span>' : '<span style="color:var(--bad)">This doesn\'t look like a valid routing number — please double-check.</span>';
+        rt.classList.toggle('err', v.length === 9 && !okSum);
+      });
+      $('#achproof input').onchange = async e => {
+        try { const f = await readFile(e.target.files[0]); await this.reload(await api('portalUpload', Object.assign({ token: this.token, key: 'ach', slot: 'proof', client: await client() }, f), { text: 'Uploading…' })); toast('Uploaded!', 'ok'); this.open('ach'); }
+        catch (er) { toast(er.message, 'bad'); }
+      };
+    }
+    const values = () => {
+      const v = {};
+      $$('[id^="v_"]', el).forEach(i => { if (i.tagName === 'INPUT') v[i.id.slice(2)] = i.value; });
+      $$('input[type=radio]:checked', el).forEach(r => v[r.name.slice(2)] = r.value);
+      if (x.key === 'agreement') v.services = $$('#v_services .chip.on').map(c => c.dataset.s);
+      return v;
+    };
+    const preview = async () => {
+      try {
+        const v = values(); if (x.key === 'ach') { delete v.account; delete v.accountConfirm; delete v.routing; }
+        const r = await api('portalDoc', { token: this.token, key: x.key, values: v, client: await client() }, { quiet: true });
+        $('#docv').innerHTML = r.html;
+      } catch (e) { $('#docv').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+    };
+    preview();
+    $('#refresh').onclick = preview;
+    $('#signbtn').onclick = async () => {
+      if (!vb.token()) { toast('Please verify your email first (Step: Sign).', 'bad'); $('#vbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      if (!$('#consent').checked) { toast('Please tick the box to agree to sign electronically.', 'bad'); return; }
+      if (pad.isEmpty()) { toast('Please add your signature.', 'bad'); return; }
+      const name = $('#sg_name').value.trim();
+      const ok = await confirmBox('Ready to sign?', `You are signing the <b>${esc(x.label)}</b> as <b>${esc(name)}</b>.<br><br>Your verified email, the time, your IP address and device will be recorded with your signature.`, 'Yes, sign it');
+      if (!ok) return;
+      try {
+        const d = await api('portalSign', { token: this.token, key: x.key, vtoken: vb.token(), consent: true, signerName: name, signerTitle: $('#sg_title').value,
+          sigPng: await pad.png(), values: values(), client: await client() }, { text: 'Signing your document…' });
+        await this.reload(d);
+        toast('Signed! Thank you.', 'ok');
+        this.home();
+      } catch (e) {
+        if (/verify your email/i.test(e.message)) vb.reset();
+        toast(e.message, 'bad');
+      }
+    };
+  },
+
+  /* ---------- Uploads ---------- */
+  async uploadView(el, x) {
+    let slots = x.slots;
+    if (x.perMarket) slots = this.d.markets.concat(['General']).map(m => ({ id: 'license', market: m, label: m === 'General' ? 'Other / general license (optional)' : m + ' license', required: false }));
+    const fileFor = s => x.files.find(f => f.slot === s.id && (f.market || '') === (s.market || ''));
+    el.innerHTML = `
+      ${x.sample ? `<div class="card" style="margin:14px 0"><div class="row"><b class="serif" style="font-size:20px">${x.key === 'insurance' ? 'What your insurance must show' : 'Please read'}</b></div><div class="docview short" id="sample" style="margin-top:10px"><div class="empty">Loading…</div></div></div>` : ''}
+      ${x.link || x.hasRef ? `<div class="row" style="margin:12px 0">${x.link ? `<a class="btn soft sm" href="${esc(x.link.url)}" target="_blank" rel="noopener">⇩ ${esc(x.link.label)}</a>` : ''}${x.hasRef ? `<button class="btn soft sm" id="ref">👁 View sample document</button>` : ''}</div>` : ''}
+      <div class="card" style="margin-top:14px">
+        <div class="sec-t"><span class="n">⇪</span> Upload</div>
+        ${slots.map((s, i) => { const f = fileFor(s); return `<div class="slot ${f ? 'has' : ''}" data-i="${i}">
+          <div class="row"><b>${esc(s.label)}</b>${s.required ? ' <span class="req" style="color:var(--rose)">*</span>' : ''}<span class="spacer"></span>${f ? '<span class="pill p-ok">Uploaded</span>' : ''}</div>
+          ${f ? `<div class="file">📄 ${esc(f.name)}<span class="spacer"></span><span class="muted tiny">${fmtD(f.uploadedAt)}${f.expiresOn ? ' · expires ' + esc(f.expiresOn) : ''}</span></div>` : ''}
+          ${x.expiry ? `<div class="fld" style="margin:8px 0"><label class="f">Expiration date <span class="req">*</span></label><input type="date" class="in exp" style="max-width:220px" value="${f && f.expiresOn ? esc(f.expiresOn) : ''}"></div>` : ''}
+          <label class="drop"><input type="file" accept=".pdf,image/*,.doc,.docx"> ${f ? '↻ Replace file' : '⇪ Choose a file'}</label></div>`; }).join('')}
+        <p class="help">PDF or photo, up to 15 MB. Files save right away. When all required files are in, it goes to GOODPWR for review.</p>
+      </div>`;
+    if (x.sample) api('portalDoc', { token: this.token, key: x.key }, { quiet: true }).then(r => $('#sample').innerHTML = r.html).catch(e => $('#sample').innerHTML = esc(e.message));
+    if ($('#ref')) $('#ref').onclick = async () => { const w = window.open('', '_blank'); try { openB64(await api('portalRef', { token: this.token, key: x.key }, { text: 'Opening sample…' }), w); } catch (e) { if (w) w.close(); toast(e.message, 'bad'); } };
+    $$('.slot', el).forEach(sl => {
+      const s = slots[Number(sl.dataset.i)];
+      $('input[type=file]', sl).onchange = async e => {
+        const exp = $('.exp', sl);
+        if (exp && !exp.value) { toast('Please enter the expiration date first.', 'bad'); exp.classList.add('err'); e.target.value = ''; return; }
+        try {
+          const f = await readFile(e.target.files[0]);
+          const d = await api('portalUpload', Object.assign({ token: this.token, key: x.key, slot: s.id, market: s.market || '', expiresOn: exp ? exp.value : '', client: await client() }, f), { text: 'Uploading…' });
+          await this.reload(d); toast('Uploaded!', 'ok');
+          const nx = this.doc(x.key);
+          if (this.done(nx.status) && nx.status !== x.status) { toast('All set — sent to GOODPWR for review.', 'ok'); }
+          this.open(x.key);
+        } catch (er) { toast(er.message, 'bad'); e.target.value = ''; }
+      };
+    });
+  },
+
+  /* ---------- IL Designee Registration (online) ---------- */
+  onlineView(el, x) {
+    const f = x.files.find(z => z.slot === 'proof');
+    el.innerHTML = `<div class="card" style="margin-top:14px">
+      <div class="sec-t"><span class="n">1</span> Register online</div>
+      ${this.d.ilRegLink ? `<a class="btn rose" href="${esc(this.d.ilRegLink)}" target="_blank" rel="noopener">Open the Designee Registration ↗</a>` : `<div class="alert info">GOODPWR will send you the registration link. If you already registered, continue below.</div>`}
+      <div class="sec-t"><span class="n">2</span> Screenshot or confirmation <span class="muted small">(optional)</span></div>
+      <div class="slot ${f ? 'has' : ''}">${f ? `<div class="file">📄 ${esc(f.name)}</div>` : ''}<label class="drop"><input type="file" accept=".pdf,image/*"> ${f ? '↻ Replace' : '⇪ Upload screenshot'}</label></div>
+      <div class="sec-t"><span class="n">3</span> Confirm</div>
+      <label class="opt"><input type="checkbox" id="conf" ${x.confirmed ? 'checked' : ''}><div>I completed the Illinois Shines Designee Registration online.</div></label>
+      <div class="row"><span class="spacer"></span><button class="btn rose" id="sub">Submit</button></div></div>`;
+    $('input[type=file]', el).onchange = async e => {
+      try { const fl = await readFile(e.target.files[0]); await this.reload(await api('portalUpload', Object.assign({ token: this.token, key: x.key, slot: 'proof', client: await client() }, fl), { text: 'Uploading…' })); toast('Uploaded!', 'ok'); this.open(x.key); }
+      catch (er) { toast(er.message, 'bad'); }
+    };
+    $('#sub').onclick = async () => {
+      try { await this.reload(await api('portalOnline', { token: this.token, key: x.key, confirmed: $('#conf').checked, client: await client() }, { text: 'Saving…' })); toast('Thank you!', 'ok'); this.home(); }
+      catch (e) { toast(e.message, 'bad'); }
+    };
+  },
+
+  /* ---------- User Roster ---------- */
+  rosterView(el, x) {
+    const dom = (this.d.profile || {}).domain;
+    let rows = (this.d.roster || []).map(r => Object.assign({}, r));
+    if (!rows.length) rows = [{}];
+    const mk = this.d.allMarkets;
+    const yn = (v, f) => `<select class="in" data-f="${f}"><option value=""></option><option ${v === 'Yes' ? 'selected' : ''}>Yes</option><option ${v === 'No' ? 'selected' : ''}>No</option></select>`;
+    const draw = () => {
+      $('#rbody').innerHTML = rows.map((r, i) => `<tr data-i="${i}">
+        <td><input class="in" data-f="firstName" value="${esc(r.firstName)}"></td><td><input class="in" data-f="lastName" value="${esc(r.lastName)}"></td>
+        <td><input class="in" data-f="email" style="min-width:200px" placeholder="name@${esc(dom || 'company.com')}" value="${esc(r.email)}"></td>
+        <td><input class="in" data-f="phone" value="${esc(r.phone)}"></td>
+        <td><select class="in" data-f="sellingState"><option value=""></option>${mk.map(m => `<option ${r.sellingState === m ? 'selected' : ''}>${m}</option>`).join('')}</select></td>
+        <td>${yn(r.sellsCA, 'sellsCA')}</td>
+        <td><input class="in" data-f="hisLicense" value="${esc(r.hisLicense)}" ${r.sellsCA === 'Yes' ? '' : 'disabled placeholder="CA only"'}></td>
+        <td><input class="in" data-f="hisExpires" placeholder="mm/dd/yyyy" value="${esc(r.hisExpires)}" ${r.sellsCA === 'Yes' ? '' : 'disabled'}></td>
+        <td>${yn(r.eln, 'eln')}</td><td>${yn(r.sungage, 'sungage')}</td><td>${yn(r.maxwell, 'maxwell')}</td>
+        <td><button class="btn xs ghost" data-del="${i}" title="Remove">✕</button></td></tr>`).join('');
+      $$('#rbody [data-f]').forEach(inp => inp.addEventListener('change', () => {
+        const i = Number(inp.closest('tr').dataset.i); rows[i][inp.dataset.f] = inp.value;
+        if (inp.dataset.f === 'sellsCA') draw();
+      }));
+      $$('#rbody [data-del]').forEach(b => b.onclick = () => { rows.splice(Number(b.dataset.del), 1); if (!rows.length) rows.push({}); draw(); });
+    };
+    el.innerHTML = `<div class="card" style="margin-top:14px">
+      ${dom ? `<div class="alert info">Emails must use your company domain: <b>@${esc(dom)}</b></div>` : `<div class="alert warn">Please complete <b>Company Info</b> first so we know your company email domain.</div>`}
+      <div class="scrollx"><table class="rost"><thead><tr><th>First Name</th><th>Last Name</th><th>Email (company domain)</th><th>Phone Number</th><th>Selling State<br><span class="tiny muted">(sales only)</span></th><th>Sells in CA?</th><th>HIS License #<br><span class="tiny muted">(CA only)</span></th><th>HIS Exp. Date<br><span class="tiny muted">mm/dd/yyyy</span></th><th>ELN</th><th>Sungage</th><th>Maxwell</th><th></th></tr></thead><tbody id="rbody"></tbody></table></div>
+      <div class="row" style="margin-top:12px"><button class="btn soft sm" id="radd">+ Add person</button><button class="btn ghost sm" id="rpaste">📋 Paste from spreadsheet</button><span class="spacer"></span><button class="btn rose big" id="rsave">Save roster</button></div></div>`;
+    draw();
+    $('#radd').onclick = () => { rows.push({}); draw(); };
+    $('#rpaste').onclick = () => {
+      const m = modal({ title: 'Paste from your spreadsheet', body: `<p class="small muted">Copy the rows from your User Roster template (without the header) and paste them here. Columns in this order: First Name, Last Name, Email, Phone, Selling State, Sells in CA?, HIS License #, HIS Exp. Date, ELN, Sungage, Maxwell.</p><textarea class="in" id="pst" style="min-height:180px"></textarea>`,
+        foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-o>Add rows</button>` });
+      $('[data-c]', m).onclick = () => m.remove();
+      $('[data-o]', m).onclick = () => {
+        const f = ['firstName','lastName','email','phone','sellingState','sellsCA','hisLicense','hisExpires','eln','sungage','maxwell'];
+        const add = $('#pst', m).value.split(/\r?\n/).filter(l => l.trim()).map(l => { const c = l.split('\t'); const o = {}; f.forEach((k, i) => o[k] = (c[i] || '').trim()); ['sellsCA','eln','sungage','maxwell'].forEach(k => { const v = o[k].toLowerCase(); o[k] = /^y/.test(v) ? 'Yes' : /^n/.test(v) ? 'No' : ''; }); return o; });
+        rows = rows.filter(r => Object.values(r).some(Boolean)).concat(add); if (!rows.length) rows.push({}); draw(); m.remove(); toast(add.length + ' row(s) added', 'ok');
+      };
+    };
+    $('#rsave').onclick = async () => {
+      try { await this.reload(await api('portalSaveRoster', { token: this.token, rows: rows.filter(r => Object.values(r).some(Boolean)), client: await client() }, { text: 'Saving roster…' })); toast('Roster saved!', 'ok'); this.home(); }
+      catch (e) { toast(e.message, 'bad'); }
+    };
+  }
+};
+
+/* =====================================================================
+   COUNTERSIGN PAGE (?cs=TOKEN) — opened by Erin from the email
+   ===================================================================== */
+const CS = {
+  async init(tok) {
+    this.tok = tok;
+    try { this.d = await api('csLoad', { cs: tok, client: await client() }, { text: 'Opening document…' }); this.render(); }
+    catch (e) { $('#app').innerHTML = `<div class="pt"><div class="pt-head">${logoBadge()}</div><div class="card" style="margin-top:30px;text-align:center"><h2>Can't open this link</h2><p class="muted">${esc(e.message)}</p></div></div>`; }
+  },
+  render() {
+    const d = this.d;
+    $('#app').innerHTML = `${d.isTest ? '<div class="testbar">🧪 TEST — practice document</div>' : ''}<div class="pt" style="max-width:1200px">
+      <div class="pt-head">${logoBadge()}<span class="spacer"></span><span class="small muted">Envelope ${esc(d.signId)}</span></div>
+      <div class="step-head"><div class="script">Countersign</div><h2>${esc(d.docLabel)} — ${esc(d.company)}</h2></div>
+      <div class="row small" style="margin:8px 0 4px">Signed by <b>${esc(d.signerName)}</b> (${esc(d.signerTitle)}) · ${esc(d.signerEmail)} · ${esc(d.signedAt)}</div>
+      ${d.done ? `<div class="alert ok"><b>✓ Completed</b> on ${esc(d.completedAt)}. The signed PDF with its Certificate of Completion was emailed and saved to the affiliate's Drive folder.</div>` : ''}
+      <div class="docwrap"><div><div class="docview" id="docv">${d.html}</div></div>
+      ${d.done ? '' : `<div class="sticky"><div class="card"><div class="sec-t"><span class="n">1</span> Verify</div><div id="vbox"></div>
+        <label class="opt" style="margin-top:12px"><input type="checkbox" id="consent"><div class="small">${CONSENT_TEXT}</div></label>
+        <div class="sec-t"><span class="n">2</span> Countersign</div>
+        <div class="grid2"><div class="fld"><label class="f">Name</label><input class="in" id="nm" value="${esc(d.csName)}"></div><div class="fld"><label class="f">Title</label><input class="in" id="tt" value="${esc(d.csTitle)}"></div></div>
+        <div id="spad"></div><button class="btn rose big" id="go" style="width:100%;margin-top:16px">Countersign &amp; complete</button></div></div>`}</div></div>`;
+    if (d.done) return;
+    const pad = sigPad($('#spad'), d.csName);
+    const vb = verifyBox($('#vbox'), { scope: 'cs_' + this.tok, email: d.csEmail, send: 'csSendCode', verify: 'csVerify', params: { cs: this.tok } });
+    $('#go').onclick = async () => {
+      if (!vb.token()) { toast('Please verify your email first.', 'bad'); return; }
+      if (!$('#consent').checked) { toast('Please tick the consent box.', 'bad'); return; }
+      if (pad.isEmpty()) { toast('Please add your signature.', 'bad'); return; }
+      try {
+        this.d = await api('csSign', { cs: this.tok, vtoken: vb.token(), consent: true, signerName: $('#nm').value, signerTitle: $('#tt').value, sigPng: await pad.png(), client: await client() }, { text: 'Completing the document…' });
+        toast('Done! The signed PDF was emailed to everyone.', 'ok'); this.render(); window.scrollTo(0, 0);
+      } catch (e) { if (/verify your email/i.test(e.message)) vb.reset(); toast(e.message, 'bad'); }
+    };
+  }
+};
+</script>
+<script>
+/* =====================================================================
+   STAFF PORTAL (GoodPWR team) — dashboard, affiliates, timeline, settings
+   ===================================================================== */
+const Staff = {
+  session: localStorage.getItem('gp_aff_session') || '',
+  data: null, view: 'dash', showTests: false, filt: { q: '', status: '', type: '' },
+  init() { if (!this.session) return this.loginView(); this.load(); },
+  logout(expired) { localStorage.removeItem('gp_aff_session'); this.session = ''; if (expired) toast('Please sign in again.', 'bad'); this.loginView(); },
+  loginView() {
+    $('#app').innerHTML = `<div class="login"><div class="card">
+      <div class="brush" style="margin-bottom:8px"><div><span class="brand-a">Affiliate</span><span class="brand-b">Portal</span><div class="swash"></div></div></div>
+      <p class="muted" style="margin:16px 0 20px">GOODPWR Solar team sign-in</p>
+      <div id="lg1"><input class="in" id="lg_email" type="email" placeholder="you@getgoodpwr.com" style="text-align:center"><button class="btn rose big" id="lg_send" style="width:100%;margin-top:12px">Email me a sign-in code</button></div>
+      <div id="lg2" class="hidden"><p class="small">Enter the 6-digit code we sent to <b id="lg_to"></b></p><input class="in codein" id="lg_code" maxlength="6" inputmode="numeric" style="margin:0 auto"><button class="btn rose big" id="lg_ok" style="width:100%;margin-top:12px">Sign in</button><button class="link small" id="lg_back" style="margin-top:12px">Use a different email</button></div>
+    </div></div>`;
+    const send = async () => { try { const r = await api('staffSendCode', { email: $('#lg_email').value }, { text: 'Sending code…' }); $('#lg_to').textContent = r.sentTo; $('#lg1').classList.add('hidden'); $('#lg2').classList.remove('hidden'); $('#lg_code').focus(); } catch (e) { toast(e.message, 'bad'); } };
+    const ok = async () => { try { const r = await api('staffVerify', { email: $('#lg_email').value, code: $('#lg_code').value }, { text: 'Signing in…' }); this.session = r.session; localStorage.setItem('gp_aff_session', r.session); this.load(); } catch (e) { toast(e.message, 'bad'); } };
+    $('#lg_send').onclick = send; $('#lg_email').addEventListener('keydown', e => e.key === 'Enter' && send());
+    $('#lg_ok').onclick = ok; $('#lg_code').addEventListener('keydown', e => e.key === 'Enter' && ok());
+    $('#lg_back').onclick = () => { $('#lg2').classList.add('hidden'); $('#lg1').classList.remove('hidden'); };
+  },
+  async load(quiet) {
+    try { this.data = await api('dash', {}, { quiet: !!quiet, text: 'Loading your dashboard…' }); this.shell(); }
+    catch (e) { if (this.session) toast(e.message, 'bad'); }
+  },
+  affs() { return this.data.affiliates.filter(a => this.showTests || !a.isTest); },
+  aff(id) { return this.data.affiliates.find(a => a.id === id); },
+  label(k) { const m = this.data.docsMeta.find(d => d.key === k); return m ? m.label : k; },
+  shell() {
+    const navs = [['dash', '◐', 'Dashboard'], ['affs', '❀', 'Affiliates'], ['time', '◷', 'Timeline'], ['set', '⚙', 'Settings']];
+    const titles = { dash: ['Dashboard', 'overview'], affs: ['Affiliates', 'partners'], time: ['Timeline', 'journey'], set: ['Settings', 'setup'] };
+    const missingCount = this.data.affiliates.filter(a => !a.isTest && a.email && a.status !== 'Complete' && a.missing > 0).length;
+    $('#app').innerHTML = `<div class="shell">
+      <aside class="side"><div class="brand brush"><div><span class="brand-a">Affiliate</span><span class="brand-b">Portal</span></div></div>
+        ${navs.map(n => `<div class="nav ${this.view === n[0] ? 'on' : ''}" data-v="${n[0]}"><span class="ico">${n[1]}</span>${n[2]}</div>`).join('')}
+        <div class="me">Signed in as<br><b>${esc(this.data.me)}</b>${this.data.isFinance ? '<br><span class="tag fee">FINANCE</span>' : ''}<br><button class="link small" id="logout">Sign out</button></div></aside>
+      <main class="main"><div class="topbar"><h1>${titles[this.view][0]}</h1><span class="script">${titles[this.view][1]}</span><span class="spacer"></span>
+        <button class="btn ghost sm" id="t_test" title="Create a practice affiliate and open its portal">🧪 Test portal</button>
+        <button class="btn soft sm" id="t_fu">✉ Follow up${missingCount ? ` (${missingCount})` : ''}</button>
+        <button class="btn rose sm" id="t_add">+ Add affiliate</button></div>
+        <div id="view"></div></main></div>`;
+    $$('.nav').forEach(n => n.onclick = () => { this.view = n.dataset.v; this.shell(); this.load(true); });
+    $('#logout').onclick = () => this.logout();
+    $('#t_add').onclick = () => this.affForm();
+    $('#t_fu').onclick = () => this.followUpModal();
+    $('#t_test').onclick = () => this.testModal();
+    ({ dash: () => this.dashView(), affs: () => this.affsView(), time: () => this.timeView(), set: () => this.setView() })[this.view]();
+  },
+
+  /* ---------------- metrics ---------------- */
+  allSubmittedAt(a) {
+    const ks = a.requested; let mx = null;
+    for (const k of ks) { const d = a.docs[k]; if (!d || !d.submittedAt || ['Not Started', 'Need More Info', 'Rejected'].includes(d.status)) return null; if (!mx || d.submittedAt > mx) mx = d.submittedAt; }
+    return mx;
+  },
+  doneCount(a) { return a.requested.filter(k => a.docs[k] && ['Submitted', 'Awaiting Countersign', 'Completed', 'Approved'].includes(a.docs[k].status)).length; },
+  waitingOnUs(a) { return a.requested.some(k => a.docs[k] && ['Submitted', 'Awaiting Countersign'].includes(a.docs[k].status)); },
+  avg(arr) { arr = arr.filter(x => x !== null && !isNaN(x) && x >= 0); return arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null; },
+
+  /* ---------------- DASHBOARD ---------------- */
+  dashView() {
+    const A = this.affs();
+    const testIds = new Set(this.data.affiliates.filter(a => a.isTest).map(a => a.id));
+    const sigs = this.data.signatures.filter(s => this.showTests || !testIds.has(s.affiliateId));
+    const done = A.filter(a => a.status === 'Complete');
+    const open = A.filter(a => a.status !== 'Complete');
+    const waitUs = A.filter(a => this.waitingOnUs(a));
+    const action = A.filter(a => a.status === 'Action Needed');
+    const avgDone = this.avg(done.map(a => ms(a.createdAt, a.completedAt)));
+    const toReview = []; A.forEach(a => a.requested.forEach(k => { const d = a.docs[k]; if (d && d.status === 'Submitted') toReview.push({ a, k, d }); }));
+    toReview.sort((x, y) => String(x.d.submittedAt).localeCompare(String(y.d.submittedAt)));
+    const awaitingCs = sigs.filter(s => s.status === 'Awaiting Countersign');
+    const exp = []; A.forEach(a => Object.keys(a.docs).forEach(k => { const d = a.docs[k]; if (d.expiresOn) { const days = Math.ceil((new Date(d.expiresOn) - Date.now()) / DAY); if (days <= 30) exp.push({ a, k, days, d }); } }));
+    exp.sort((x, y) => x.days - y.days);
+    const stalled = open.filter(a => a.status !== 'Not Sent' && Date.now() - new Date(a.lastActivity).getTime() > 7 * DAY);
+    // stage averages
+    const st1 = this.avg(A.map(a => a.invitedAt && a.firstOpenedAt ? ms(a.invitedAt, a.firstOpenedAt) : null));
+    const st2 = this.avg(A.map(a => { const s = this.allSubmittedAt(a); return a.firstOpenedAt && s ? ms(a.firstOpenedAt, s) : null; }));
+    const rev = []; A.forEach(a => Object.values(a.docs).forEach(d => { if (d.status === 'Approved' && d.submittedAt && d.reviewedAt) rev.push(ms(d.submittedAt, d.reviewedAt)); }));
+    const st3 = this.avg(rev);
+    const st4 = this.avg(sigs.filter(s => s.csSignedAt).map(s => ms(s.signedAt, s.csSignedAt)));
+    // processing bars
+    const bars = A.map(a => ({ a, t: ms(a.createdAt, a.completedAt) })).sort((x, y) => y.t - x.t).slice(0, 14);
+    const maxT = Math.max(DAY, ...bars.map(b => b.t));
+    // monthly created vs completed (last 6 months)
+    const months = []; const now = new Date();
+    for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ k: d.getFullYear() + '-' + d.getMonth(), l: d.toLocaleDateString('en-US', { month: 'short' }), c: 0, d: 0 }); }
+    const mk = iso => { const d = new Date(iso); return d.getFullYear() + '-' + d.getMonth(); };
+    A.forEach(a => { const m1 = months.find(m => m.k === mk(a.createdAt)); if (m1) m1.c++; if (a.completedAt) { const m2 = months.find(m => m.k === mk(a.completedAt)); if (m2) m2.d++; } });
+    const maxM = Math.max(1, ...months.map(m => Math.max(m.c, m.d)));
+    const evs = this.data.events.filter(e => this.showTests || !testIds.has(e.affiliateId)).slice(0, 12);
+    const kpi = (v, l, cls, go) => `<div class="kpi ${cls || ''} ${go ? 'click' : ''}" ${go ? `data-go="${go}"` : ''}><div class="v">${v}</div><div class="l">${l}</div></div>`;
+    $('#view').innerHTML = `
+      <div class="kpis">${kpi(A.length, 'Affiliates', 'accent', 'all')}${kpi(A.filter(a => ['Not Sent', 'Invited', 'In Progress'].includes(a.status)).length, 'In progress', '', 'In Progress')}
+        ${kpi(waitUs.length, 'Waiting on GOODPWR', '', 'us')}${kpi(action.length, 'Needs affiliate fix', '', 'Action Needed')}${kpi(done.length, 'Complete', '', 'Complete')}${kpi(avgDone === null ? '—' : daysF(avgDone), 'Avg. time to complete')}</div>
+      <div class="dgrid">
+        <div class="card"><div class="row"><h3>Needs your attention</h3><span class="spacer"></span><label class="small muted"><input type="checkbox" id="st" ${this.showTests ? 'checked' : ''}> show tests</label></div>
+          <div class="sec-t" style="font-size:16px">📄 Documents to review <span class="pill p-info">${toReview.length}</span></div>
+          <div class="list">${toReview.slice(0, 8).map(r => `<div class="li" data-id="${r.a.id}"><div style="flex:1"><b>${esc(r.a.company)}</b> · ${esc(this.label(r.k))}<div class="tiny muted">submitted ${ago(r.d.submittedAt)}</div></div>${pill('Submitted')}</div>`).join('') || '<div class="empty">Nothing to review 🎉</div>'}</div>
+          <div class="sec-t" style="font-size:16px">✍ Waiting for countersign <span class="pill p-warn">${awaitingCs.length}</span></div>
+          <div class="list">${awaitingCs.slice(0, 6).map(s => { const a = this.aff(s.affiliateId) || {}; return `<div class="li" data-id="${s.affiliateId}"><div style="flex:1"><b>${esc(a.company)}</b> · ${esc(this.label(s.docKey))}<div class="tiny muted">signed ${ago(s.signedAt)} · sent to ${esc(s.csEmail)}</div></div><span class="pill p-warn">${dur(ms(s.signedAt))}</span></div>`; }).join('') || '<div class="empty">All caught up</div>'}</div>
+          <div class="sec-t" style="font-size:16px">⏳ Expiring within 30 days <span class="pill ${exp.length ? 'p-bad' : 'p-gray'}">${exp.length}</span></div>
+          <div class="list">${exp.slice(0, 6).map(r => `<div class="li" data-id="${r.a.id}"><div style="flex:1"><b>${esc(r.a.company)}</b> · ${esc(this.label(r.k))}<div class="tiny muted">expires ${esc(r.d.expiresOn)}</div></div><span class="pill ${r.days < 0 ? 'p-bad' : 'p-warn'}">${r.days < 0 ? 'expired' : r.days + 'd left'}</span></div>`).join('') || '<div class="empty">No expiring insurance or licenses</div>'}</div>
+          <div class="sec-t" style="font-size:16px">💤 No activity for 7+ days <span class="pill p-gray">${stalled.length}</span></div>
+          <div class="list">${stalled.slice(0, 6).map(a => `<div class="li" data-id="${a.id}"><div style="flex:1"><b>${esc(a.company)}</b><div class="tiny muted">last activity ${ago(a.lastActivity)} · ${a.missing} missing</div></div><button class="btn xs soft" data-fu="${a.id}">Follow up</button></div>`).join('') || '<div class="empty">Everyone is moving 👍</div>'}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card"><h3>How long onboarding takes</h3><p class="small muted">Average time for each step</p>
+            <div class="steps4" style="margin-top:10px">
+              <div class="stepbox"><div class="v">${dur(st1)}</div><div class="l">Invite → first opened</div></div>
+              <div class="stepbox"><div class="v">${dur(st2)}</div><div class="l">Opened → everything sent</div></div>
+              <div class="stepbox"><div class="v">${dur(st3)}</div><div class="l">GOODPWR review time</div></div>
+              <div class="stepbox"><div class="v">${dur(st4)}</div><div class="l">Signed → countersigned</div></div></div></div>
+          <div class="card"><h3>Days in process</h3><p class="small muted">From the day the affiliate was added until complete (or today)</p>
+            ${bars.map(b => `<div class="hbar" data-id="${b.a.id}"><div class="nm" title="${esc(b.a.company)}">${esc(b.a.company)}</div><div class="tr"><i style="width:${Math.max(2, b.t / maxT * 100)}%;background:${b.a.status === 'Complete' ? 'var(--ok)' : b.a.status === 'Action Needed' ? 'var(--bad)' : this.waitingOnUs(b.a) ? 'var(--warn)' : 'var(--rose)'}"></i></div><div class="small">${daysF(b.t)}</div></div>`).join('') || '<div class="empty">No affiliates yet</div>'}
+            <div class="legend"><span style="--c:var(--rose)">Waiting on affiliate</span><span style="--c:var(--warn)">Waiting on GOODPWR</span><span style="--c:var(--bad)">Needs fix</span><span style="--c:var(--ok)">Complete</span></div></div>
+          <div class="card"><h3>Added vs. completed</h3><p class="small muted">Last 6 months</p>
+            <div class="cols">${months.map(m => `<div class="c"><div class="bars"><i style="height:${m.c / maxM * 100}%;background:var(--blush3)" title="${m.c} added"></i><i style="height:${m.d / maxM * 100}%;background:var(--ok)" title="${m.d} completed"></i></div>${m.l}</div>`).join('')}</div>
+            <div class="legend"><span style="--c:var(--blush3)">Added</span><span style="--c:var(--ok)">Completed</span></div></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px"><div class="row"><h3>Recent activity</h3><span class="spacer"></span><button class="btn xs soft" id="allact">See full timeline →</button></div>
+        <div class="feed">${evs.map(e => { const a = this.aff(e.affiliateId); return `<div class="e"><div class="tm">${ago(e.ts)}</div><div><b>${esc(e.event)}</b>${a ? ' · ' + esc(a.company) : ''}${e.docKey ? ' · ' + esc(this.label(e.docKey)) : ''}<div class="tiny muted">${esc(e.actor)}${e.detail ? ' — ' + esc(e.detail) : ''}</div></div></div>`; }).join('') || '<div class="empty">No activity yet</div>'}</div></div>`;
+    $$('[data-id]', $('#view')).forEach(el => el.onclick = e => { if (e.target.dataset.fu) return; this.openAff(el.dataset.id); });
+    $$('[data-fu]', $('#view')).forEach(b => b.onclick = e => { e.stopPropagation(); this.followUpModal([b.dataset.fu]); });
+    $$('[data-go]').forEach(k => k.onclick = () => { const g = k.dataset.go; this.filt.status = g === 'all' ? '' : g; this.view = 'affs'; this.shell(); });
+    $('#st').onchange = e => { this.showTests = e.target.checked; this.shell(); };
+    $('#allact').onclick = () => { this.view = 'time'; this.shell(); };
+  },
+
+  /* ---------------- AFFILIATES LIST ---------------- */
+  affsView() {
+    const f = this.filt;
+    $('#view').innerHTML = `<div class="row" style="margin-bottom:6px">
+      <input class="in" id="fq" placeholder="Search company, contact or email…" style="max-width:320px" value="${esc(f.q)}">
+      <select class="in" id="fs" style="max-width:200px"><option value="">All statuses</option>${['Not Sent', 'Invited', 'In Progress', 'Under Review', 'Action Needed', 'Complete', 'us'].map(s => `<option value="${s}" ${f.status === s ? 'selected' : ''}>${s === 'us' ? 'Waiting on GOODPWR' : s}</option>`).join('')}</select>
+      <select class="in" id="ft" style="max-width:240px"><option value="">All partnership types</option>${this.data.types.map(t => `<option ${f.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <label class="small muted"><input type="checkbox" id="st" ${this.showTests ? 'checked' : ''}> show tests</label><span class="spacer"></span>
+      <button class="btn xs soft" id="imp">📁 Import existing folders</button><button class="btn xs ghost" id="csv">⇩ Export CSV</button></div><div id="tbl"></div>`;
+    const draw = () => {
+      const q = f.q.toLowerCase();
+      const list = this.affs().filter(a => (!q || [a.company, a.contactName, a.email, a.profile.companyName].join(' ').toLowerCase().includes(q))
+        && (!f.status || (f.status === 'us' ? this.waitingOnUs(a) : a.status === f.status)) && (!f.type || a.type === f.type))
+        .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)));
+      this._list = list;
+      $('#tbl').innerHTML = list.length ? `<div class="scrollx"><table class="tb"><thead><tr><th>Company</th><th>Type</th><th>Markets</th><th>Progress</th><th>Status</th><th>Added</th><th>In process</th><th>Last activity</th><th></th></tr></thead><tbody>
+        ${list.map(a => { const dn = this.doneCount(a), tot = a.requested.length; return `<tr class="r" data-id="${a.id}">
+          <td><b>${esc(a.company)}</b> ${a.isTest ? '<span class="tag test">TEST</span>' : ''}${!a.feeIncluded ? ' <span class="tag fee" title="Implementation fee not included">FEE WAIVED</span>' : ''}<div class="tiny muted">${esc(a.contactName || '')} · ${a.email ? esc(a.email) : '<span style="color:var(--warn)">no email yet</span>'}${a.folderLinked ? ' · 📁 existing folder' : ''}</div></td>
+          <td class="small">${esc(a.type)}</td><td><div class="chips">${a.markets.slice(0, 5).map(m => `<span class="chip static">${m}</span>`).join('')}${a.markets.length > 5 ? `<span class="tiny muted">+${a.markets.length - 5}</span>` : ''}</div></td>
+          <td><div class="mini"><i style="width:${dn / tot * 100}%"></i></div><div class="tiny muted">${dn}/${tot}${a.missing ? ' · ' + a.missing + ' missing' : ''}</div></td>
+          <td>${pill(a.status)}${this.waitingOnUs(a) && a.status !== 'Complete' ? '<div class="tiny" style="color:var(--warn);margin-top:3px">waiting on us</div>' : ''}</td>
+          <td class="small">${fmtD(a.createdAt)}</td><td class="small">${daysF(ms(a.createdAt, a.completedAt))}</td><td class="small muted">${ago(a.lastActivity)}</td>
+          <td>${a.status !== 'Complete' && a.missing && a.email ? `<button class="btn xs soft" data-fu="${a.id}" title="Email a reminder of missing documents">✉ Follow up</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`
+        : `<div class="card empty" style="padding:40px"><div class="script" style="font-size:40px">Nothing here yet</div><p>Bring in the affiliates you already have from your Affiliates Drive folder, or add a new one.</p><div class="row" style="justify-content:center"><button class="btn rose" id="emptyimp">📁 Import existing folders</button><button class="btn soft" id="emptyadd">+ Add affiliate</button></div></div>`;
+      $$('tr.r').forEach(r => r.onclick = e => { if (e.target.dataset.fu) return; this.openAff(r.dataset.id); });
+      $$('[data-fu]').forEach(b => b.onclick = e => { e.stopPropagation(); this.followUpModal([b.dataset.fu]); });
+      if ($('#emptyadd')) $('#emptyadd').onclick = () => this.affForm();
+      if ($('#emptyimp')) $('#emptyimp').onclick = () => this.importModal();
+    };
+    draw();
+    $('#imp').onclick = () => this.importModal();
+    $('#fq').oninput = e => { f.q = e.target.value; draw(); };
+    $('#fs').onchange = e => { f.status = e.target.value; draw(); };
+    $('#ft').onchange = e => { f.type = e.target.value; draw(); };
+    $('#st').onchange = e => { this.showTests = e.target.checked; draw(); };
+    $('#csv').onclick = () => {
+      const head = ['Company', 'Contact', 'Email', 'Type', 'Markets', 'Status', 'Done', 'Requested', 'Missing', 'Implementation Fee', 'Added', 'Invited', 'First opened', 'Completed', 'Days in process', 'Follow-ups', 'Last follow-up'];
+      const rows = this._list.map(a => [a.company, a.contactName, a.email, a.type, a.markets.join(' '), a.status, this.doneCount(a), a.requested.length, a.missing, a.feeIncluded ? 'Included' : 'Not included', a.createdAt, a.invitedAt, a.firstOpenedAt, a.completedAt, (ms(a.createdAt, a.completedAt) / DAY).toFixed(1), a.followUpCount, a.lastFollowUpAt]);
+      this.download('affiliates.csv', [head].concat(rows));
+    };
+  },
+  download(name, rows) {
+    const csv = rows.map(r => r.map(v => `"${String(v === undefined || v === null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name; a.click();
+  },
+
+  /* ---------------- AFFILIATE DETAIL ---------------- */
+  async openAff(id, tab) {
+    let d;
+    try { d = await api('affDetail', { id }, { text: 'Opening…' }); } catch (e) { return toast(e.message, 'bad'); }
+    this.cur = d;
+    const m = modal({ size: 'wide', kicker: esc(d.type), title: `${esc(d.company)} ${d.isTest ? '<span class="tag test">TEST</span>' : ''}`, body: '<div id="dd"></div>', onClose: () => this.load(true) });
+    this.curModal = m;
+    this.drawAff(tab || 'check');
+  },
+  async refreshAff(tab) {
+    try { this.cur = await api('affDetail', { id: this.cur.id }, { quiet: true }); this.drawAff(tab || this.curTab); } catch (e) { toast(e.message, 'bad'); }
+  },
+  drawAff(tab) {
+    const d = this.cur; this.curTab = tab;
+    const dn = d.requested.filter(k => d.docs[k] && ['Submitted', 'Awaiting Countersign', 'Completed', 'Approved'].includes(d.docs[k].status)).length;
+    const anySubmitted = d.requested.some(k => d.docs[k] && d.docs[k].status === 'Submitted');
+    $('#dd').innerHTML = `${d.email ? '' : '<div class="alert warn"><b>No email yet.</b> Click <b>✎ Edit</b> to add their email so you can send their portal link and reminders.</div>'}
+      <div class="row">${pill(d.status)} <div class="chips">${d.markets.map(m => `<span class="chip static">${m}</span>`).join('')}</div>
+        <span class="tag fee">${d.feeIncluded ? 'Implementation fee: included' : 'Implementation fee: NOT included (hidden from affiliate)'}</span></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn sm soft" data-a="copy">⧉ Copy portal link</button><a class="btn sm ghost" href="${esc(d.link)}" target="_blank">↗ Open portal</a>
+        <a class="btn sm ghost" href="https://drive.google.com/drive/folders/${esc(d.folderId)}" target="_blank">📁 Drive folder</a>
+        <button class="btn sm soft" data-a="fu" ${d.missingList.length ? '' : 'disabled'}>✉ Follow up (${d.missingList.length} missing)</button>
+        <button class="btn sm ghost" data-a="invite">${d.invitedAt ? '↻ Resend invite' : '✉ Send invite'}</button><button class="btn sm ghost" data-a="req">＋ Request documents</button>
+        <button class="btn sm ghost" data-a="edit">✎ Edit</button>${anySubmitted ? '<button class="btn sm ok" data-a="appall">✓ Approve all submitted</button>' : ''}
+        ${d.isTest ? '<button class="btn sm bad" data-a="del">🗑 Delete test</button>' : ''}</div>
+      <div class="stats">
+        <div class="stat"><div class="v">${fmtD(d.createdAt)}</div><div class="l">Added by ${esc((d.createdBy || '').split('@')[0])}</div></div>
+        <div class="stat"><div class="v">${d.firstOpenedAt ? fmtD(d.firstOpenedAt) : 'Not yet'}</div><div class="l">First opened${d.invitedAt && d.firstOpenedAt ? ' · ' + dur(ms(d.invitedAt, d.firstOpenedAt)) + ' after invite' : ''}</div></div>
+        <div class="stat"><div class="v">${dn} / ${d.requested.length}</div><div class="l">Documents done</div></div>
+        <div class="stat"><div class="v">${daysF(ms(d.createdAt, d.completedAt))}</div><div class="l">${d.completedAt ? 'Total time to complete' : 'In process so far'}</div></div>
+        <div class="stat"><div class="v">${d.followUpCount}</div><div class="l">Follow-ups${d.lastFollowUpAt ? ' · last ' + ago(d.lastFollowUpAt) : ''}</div></div></div>
+      <div class="tabs">${[['check', 'Checklist'], ['tl', 'Timeline'], ['roster', `User Roster (${d.roster.length})`], ['info', 'Company info']].map(t => `<button data-t="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+      <div id="tabb"></div>`;
+    $$('#dd [data-t]').forEach(b => b.onclick = () => this.drawAff(b.dataset.t));
+    $$('#dd [data-a]').forEach(b => b.onclick = () => this.affAction(b.dataset.a));
+    ({ check: () => this.tabCheck(), tl: () => this.tabTimeline(), roster: () => this.tabRoster(), info: () => this.tabInfo() })[tab]();
+  },
+  async affAction(a) {
+    const d = this.cur;
+    if (a === 'copy') { await navigator.clipboard.writeText(d.link); toast('Portal link copied!', 'ok'); }
+    if (a === 'fu') this.followUpModal([d.id]);
+    if (a === 'invite') { if (await confirmBox('Resend invite?', `Email the welcome message and portal link to <b>${esc(d.email)}</b> again?`, 'Send')) { try { await api('affInvite', { id: d.id }, { text: 'Sending…' }); toast('Invite sent', 'ok'); this.refreshAff(); } catch (e) { toast(e.message, 'bad'); } } }
+    if (a === 'req') this.requestModal();
+    if (a === 'edit') this.affForm(d);
+    if (a === 'appall') { try { const r = await api('approveAll', { id: d.id }, { text: 'Approving…' }); toast(r.approved + ' approved', 'ok'); this.refreshAff(); } catch (e) { toast(e.message, 'bad'); } }
+    if (a === 'del') { if (await confirmBox('Delete this test?', 'This removes the test affiliate, its rows and its test Drive folder.', 'Delete', 'bad')) { try { await api('affDelete', { id: d.id }, { text: 'Deleting…' }); this.curModal.close(); toast('Test deleted', 'ok'); } catch (e) { toast(e.message, 'bad'); } } }
+  },
+  tabCheck() {
+    const d = this.cur, meta = this.data.docsMeta;
+    const fin = this.data.isFinance;
+    const row = k => {
+      const m = meta.find(x => x.key === k), doc = d.docs[k] || { status: 'Not Started', files: [], data: {} };
+      const sig = d.signatures.filter(s => s.docKey === k).slice(-1)[0];
+      const files = (doc.files || []).map(f => f.hidden ? `<span class="small muted">🔒 ${esc(f.name)} (finance only)</span>` : `<a href="https://drive.google.com/file/d/${esc(f.id)}/view" target="_blank">📄 ${esc(f.name)}</a>${f.expiresOn ? ` <span class="pill ${new Date(f.expiresOn) < Date.now() ? 'p-bad' : 'p-gray'}">expires ${esc(f.expiresOn)}</span>` : ''}${f.slot === 'signed' ? ' <span class="pill p-ok">signed PDF + certificate</span>' : ''}`).join('<br>');
+      const timing = [doc.submittedAt ? `${m.kind === 'sign' ? 'signed' : 'submitted'} ${fmtDT(doc.submittedAt)}${doc.requestedAt ? ' (' + dur(ms(doc.requestedAt, doc.submittedAt)) + ' after request)' : ''}` : '',
+        doc.reviewedAt && ['Approved', 'Completed', 'Rejected', 'Need More Info'].includes(doc.status) ? `${doc.status === 'Completed' ? 'completed' : 'reviewed'} ${fmtDT(doc.reviewedAt)}${doc.submittedAt ? ' (' + dur(ms(doc.submittedAt, doc.reviewedAt)) + ' later)' : ''} by ${esc(doc.reviewedBy || '')}` : ''].filter(Boolean).join(' · ');
+      let extra = '';
+      if (k === 'ach' && doc.data && doc.data.values) {
+        const v = doc.data.values, it = doc.data.internal || {};
+        extra = `<div class="grid2" style="margin-top:10px"><div class="small"><b>Bank:</b> ${esc(v.bankName)} · ${esc(v.accountType)}<br><b>Routing:</b> ${esc(v.routing)} · <b>Account:</b> ${esc(v.account)}<br><b>AP contact:</b> ${esc(v.apContact)} · ${esc(v.phone)}</div>
+          ${fin ? `<div><div class="small"><b>Internal use only</b></div><div class="grid2"><input class="in" id="it_dateReceived" placeholder="Date received" value="${esc(it.dateReceived || '')}"><input class="in" id="it_verifiedBy" placeholder="Verified by" value="${esc(it.verifiedBy || '')}"><input class="in" id="it_dateEntered" placeholder="Date entered" value="${esc(it.dateEntered || '')}"><input class="in" id="it_vendorId" placeholder="Vendor ID" value="${esc(it.vendorId || '')}"></div><input class="in" id="it_notes" placeholder="Notes" style="margin-top:8px" value="${esc(it.notes || '')}"><button class="btn xs soft" id="it_save" style="margin-top:6px">Save internal info</button></div>` : '<div class="small muted">🔒 Full banking details and Internal Use are visible to finance only.</div>'}</div>`;
+      }
+      if (k === 'agreement' && doc.data && doc.data.values) { const v = doc.data.values; extra = `<div class="small" style="margin-top:8px"><b>Legal name:</b> ${esc(v.legalName)} · <b>Option:</b> ${esc(v.option)} · <b>Services:</b> ${esc((v.services || []).join(', ') || 'none')}</div>`; }
+      if (k === 'il_reg' && doc.data && doc.data.confirmed) extra = `<div class="small" style="margin-top:6px">✓ Affiliate confirmed registration ${fmtDT(doc.data.confirmedAt)}</div>`;
+      const canReview = m.kind !== 'sign' && ['Submitted', 'Approved', 'Rejected', 'Need More Info'].includes(doc.status);
+      return `<div class="drow" data-k="${k}"><div class="hd"><span class="t">${esc(m.label)}</span><span class="tiny muted">${esc(m.group)}</span><span class="spacer"></span>${pill(doc.status)}</div>
+        ${timing ? `<div class="meta">${timing}</div>` : ''}
+        ${doc.note ? `<div class="alert ${['Rejected', 'Need More Info'].includes(doc.status) ? 'bad' : 'info'}" style="margin:8px 0 0;padding:8px 12px">${esc(doc.note)}</div>` : ''}
+        ${sig ? `<div class="meta">Envelope <b>${esc(sig.signId)}</b> · signed by ${esc(sig.signerName)} (${esc(sig.signerTitle)}) ${fmtDT(sig.signedAt)}${sig.csSignedAt ? ` · countersigned by ${esc(sig.csName)} ${fmtDT(sig.csSignedAt)} (${dur(ms(sig.signedAt, sig.csSignedAt))} later)` : sig.status === 'Awaiting Countersign' ? ` · waiting on ${esc(sig.csEmail)} for ${dur(ms(sig.signedAt))}` : ''}</div>` : ''}
+        ${files ? `<div class="files">${files}</div>` : ''}${extra}
+        <div class="acts">
+          ${canReview && doc.status !== 'Approved' ? `<button class="btn xs ok" data-r="Approved">✓ Approve</button>` : ''}
+          ${canReview || doc.status === 'Completed' ? `<button class="btn xs warn" data-r="Need More Info">Need more info</button><button class="btn xs bad" data-r="Rejected">Reject</button>` : ''}
+          ${sig && sig.status === 'Awaiting Countersign' ? `<button class="btn xs soft" data-cs="${esc(sig.signId)}">↻ Remind countersigner</button>` : ''}
+          ${!(k === 'ach' && !fin) && k !== 'profile' && k !== 'roster' ? `<label class="btn xs ghost">⇪ Upload for them<input type="file" class="hidden" data-up="${k}"></label>` : ''}
+        </div></div>`;
+    };
+    $('#tabb').innerHTML = (d.missingList.length ? `<div class="alert warn"><b>Still missing:</b> ${d.missingList.map(x => esc(x.label)).join(', ')}</div>` : '<div class="alert ok"><b>Nothing missing.</b> Every requested item has been sent.</div>') + d.requested.map(row).join('');
+    $$('#tabb [data-r]').forEach(b => b.onclick = async () => {
+      const k = b.closest('.drow').dataset.k, st = b.dataset.r;
+      let note = '';
+      if (st !== 'Approved') { note = await promptBox(st === 'Rejected' ? 'Reject document' : 'Ask for more info', 'What should the affiliate fix? (This is emailed to them.)', 'e.g. The certificate is expired. Please upload the current one.', 'Send to affiliate', 'warn'); if (!note) return; }
+      try { await api('docReview', { affId: d.id, key: k, status: st, note }, { text: 'Saving…' }); toast(st === 'Approved' ? 'Approved' : 'Sent to affiliate', 'ok'); this.refreshAff(); } catch (e) { toast(e.message, 'bad'); }
+    });
+    $$('#tabb [data-cs]').forEach(b => b.onclick = async () => { try { await api('resendCs', { signId: b.dataset.cs }, { text: 'Sending…' }); toast('Reminder sent', 'ok'); this.refreshAff(); } catch (e) { toast(e.message, 'bad'); } });
+    $$('#tabb [data-up]').forEach(inp => inp.onchange = async () => {
+      const k = inp.dataset.up; const m = this.data.docsMeta.find(x => x.key === k);
+      let slot = (m.slots && m.slots[0] && m.slots[0].id) || (m.kind === 'sign' ? 'staff' : 'file'), market = '', expiresOn = '';
+      if (m.slots && m.slots.length > 1) { const s = prompt('Which file is this?\n' + m.slots.map((x, i) => (i + 1) + ') ' + x.label).join('\n'), '1'); const i = Number(s) - 1; if (!m.slots[i]) return; slot = m.slots[i].id; }
+      if (m.perMarket) { market = (prompt('Which market is this license for? (e.g. CA)', d.markets[0] || '') || '').toUpperCase(); if (!market) return; slot = 'license'; }
+      if (m.expiry) expiresOn = prompt('Expiration date (YYYY-MM-DD), or leave blank:', '') || '';
+      const approve = await confirmBox('Mark as approved?', 'Do you also want to mark this document as <b>Approved</b>? (Choose Cancel to upload only.)', 'Yes, approve', 'ok');
+      try { const f = await readFile(inp.files[0]); await api('staffUpload', Object.assign({ affId: d.id, key: k, slot, market, expiresOn, markApproved: approve }, f), { text: 'Uploading…' }); toast('Uploaded', 'ok'); this.refreshAff(); }
+      catch (e) { toast(e.message, 'bad'); }
+    });
+    if ($('#it_save')) $('#it_save').onclick = async () => {
+      const internal = {}; ['dateReceived', 'verifiedBy', 'dateEntered', 'vendorId', 'notes'].forEach(k => internal[k] = $('#it_' + k).value);
+      try { await api('achInternal', { id: d.id, internal }, { text: 'Saving…' }); toast('Saved', 'ok'); } catch (e) { toast(e.message, 'bad'); }
+    };
+  },
+  tabTimeline() {
+    const ev = this.cur.events.slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+    const big = /created|added|Invite sent|first time|Signed by|Countersigned|Envelope completed|Onboarding complete/;
+    const start = ev.length ? ev[0].ts : this.cur.createdAt, end = this.cur.completedAt;
+    $('#tabb').innerHTML = `<div class="alert info">${end ? `Onboarding took <b>${dur(ms(this.cur.createdAt, end))}</b> from start to finish.` : `In process for <b>${dur(ms(this.cur.createdAt))}</b> so far.`} ${ev.length} recorded events.</div>
+      <div class="tl">${ev.map((e, i) => `${i ? `<div class="gap">+ ${dur(ms(ev[i - 1].ts, e.ts))}</div>` : ''}<div class="ev ${big.test(e.event) ? 'big' : ''}"><div><b>${esc(e.event)}</b>${e.docKey ? ' · ' + esc(this.label(e.docKey)) : ''}</div><div class="when">${fmtDT(e.ts)} · ${esc(e.actor)}${e.detail ? ' — ' + esc(e.detail) : ''}${e.ip ? ' · IP ' + esc(e.ip) : ''}</div></div>`).join('') || '<div class="empty">No events yet</div>'}</div>`;
+  },
+  tabRoster() {
+    const r = this.cur.roster;
+    const cols = [['firstName', 'First Name'], ['lastName', 'Last Name'], ['email', 'Email'], ['phone', 'Phone Number'], ['sellingState', 'Selling State'], ['sellsCA', 'Sells in CA?'], ['hisLicense', 'HIS License #'], ['hisExpires', 'HIS Exp. Date'], ['eln', 'ELN'], ['sungage', 'Sungage'], ['maxwell', 'Maxwell']];
+    $('#tabb').innerHTML = r.length ? `<div class="row" style="margin-bottom:8px"><span class="small muted">Last updated ${fmtDT(r[0].updatedAt)}</span><span class="spacer"></span><button class="btn xs soft" id="rcsv">⇩ Export CSV</button></div>
+      <div class="scrollx"><table class="rost"><thead><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${cols.map(c => `<td style="padding:8px">${esc(x[c[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty">The affiliate has not added their roster yet.</div>';
+    if ($('#rcsv')) $('#rcsv').onclick = () => this.download(`roster - ${this.cur.company}.csv`, [cols.map(c => c[1])].concat(r.map(x => cols.map(c => x[c[0]]))));
+  },
+  tabInfo() {
+    const p = this.cur.profile || {};
+    const kv = (k, v) => `<div class="stat"><div class="l">${k}</div><div class="v" style="font-weight:500">${esc(v || '—')}</div></div>`;
+    $('#tabb').innerHTML = `<div class="grid3">${kv('Company Name', p.companyName)}${kv('DBA', p.dba)}${kv('Main contact', [p.contactName, p.contactTitle].filter(Boolean).join(', '))}
+      ${kv('Phone #', p.phone)}${kv('Company Email', p.email)}${kv('Email domain', p.domain)}${kv('Address', [p.address, p.city, p.state, p.zip].filter(Boolean).join(', '))}${kv('Website', p.website)}${kv('Portal invite email', this.cur.email)}</div>
+      <div class="fld" style="margin-top:16px"><label class="f">Internal notes (team only)</label><textarea class="in" id="notes">${esc(this.cur.notes || '')}</textarea><button class="btn xs soft" id="nsave" style="margin-top:6px">Save notes</button></div>`;
+    $('#nsave').onclick = async () => {
+      const c = this.cur;
+      try { await api('affUpdate', { id: c.id, company: c.company, contactName: c.contactName, email: c.email, type: c.type, markets: c.markets, feeIncluded: c.feeIncluded, docsMode: Array.isArray(c.docsRequested) ? 'custom' : 'auto', docs: c.docsRequested, notes: $('#notes').value }, { text: 'Saving…' }); toast('Notes saved', 'ok'); }
+      catch (e) { toast(e.message, 'bad'); }
+    };
+  },
+
+  /* ---------------- ADD / EDIT AFFILIATE ---------------- */
+  affForm(edit) {
+    const D = this.data, e = edit || null;
+    let mode = 'new';
+    const m = modal({ size: 'mid', kicker: e ? 'Edit' : 'New', title: e ? esc(e.company) : 'Add an affiliate', body: `
+      ${e ? '' : `<div class="seg"><button data-m="new" class="on">New affiliate · send invite</button><button data-m="existing">Existing affiliate · add manually</button></div>`}
+      <div class="alert info small" id="modehelp">${e ? 'Changes save right away. The affiliate sees the new requirements next time they open their portal.' : 'We\'ll create their Drive folder inside your Affiliates folder and email them their private portal link.'}</div>
+      <div class="grid2"><div class="fld"><label class="f">Company name <span class="req">*</span></label><input class="in" id="af_company" value="${esc(e ? e.company : '')}"><div class="help">Also used as the Drive folder name (renamed to the legal name on the signed agreement).</div></div>
+      <div class="fld"><label class="f">Contact name</label><input class="in" id="af_contact" value="${esc(e ? e.contactName : '')}"></div></div>
+      <div class="grid2"><div class="fld"><label class="f">Contact email <span class="req">*</span></label><input class="in" id="af_email" type="email" value="${esc(e ? e.email : '')}"><div class="help">Portal link, reminders and signing codes go here.</div></div>
+      <div class="fld"><label class="f">Partnership Type <span class="req">*</span></label><select class="in" id="af_type">${D.types.map(t => `<option ${e && e.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
+      <label class="f">Markets</label><div class="chips" id="af_mk">${D.markets.map(x => `<span class="chip ${e && e.markets.includes(x) ? 'on' : ''}" data-m="${x}">${x}</span>`).join('')}</div>
+      <div class="help">IL adds the Illinois section automatically. The affiliate can also adjust markets in Company Info.</div>
+      <label class="f" style="margin-top:16px">Implementation Fee ($1,500.00)</label>
+      <div class="row"><label class="opt ${!e || e.feeIncluded ? 'on' : ''}" style="margin:0"><input type="radio" name="af_fee" value="Y" ${!e || e.feeIncluded ? 'checked' : ''}> Included</label>
+        <label class="opt ${e && !e.feeIncluded ? 'on' : ''}" style="margin:0"><input type="radio" name="af_fee" value="N" ${e && !e.feeIncluded ? 'checked' : ''}> Not included <span class="tiny muted">(line removed from their agreement)</span></label></div>
+      <div class="fld ${e ? '' : 'hidden'}" id="af_folderbox" style="margin-top:16px"><label class="f">Existing Drive folder link <span class="muted">(optional)</span></label><input class="in" id="af_folder" placeholder="https://drive.google.com/drive/folders/…"><div class="help">${e ? 'Paste a link only if you want to switch this affiliate to a different folder.' : 'Paste their current folder so new uploads go there. Leave blank to create a new folder.'}</div></div>
+      <label class="f" style="margin-top:16px">Documents to request</label>
+      <label class="opt"><input type="radio" name="af_dm" value="auto"> <div><b>Everything that applies</b> <span class="tiny muted">(recommended)</span><div class="tiny muted">Sunrun Background Check only for Integrated Partner – Sunrun; Illinois section only if IL is a market.</div></div></label>
+      <label class="opt"><input type="radio" name="af_dm" value="custom"> <div><b>Let me choose</b><div class="tiny muted">Good for existing affiliates who only need certain updated documents.</div></div></label>
+      <div class="chips hidden" id="af_docs" style="margin-top:6px">${D.docsMeta.filter(x => x.key !== 'profile').map(x => `<span class="chip" data-k="${x.key}">${esc(x.label)}</span>`).join('')}</div>
+      ${e ? '' : `<label class="opt" style="margin-top:14px"><input type="checkbox" id="af_send" checked> <div>Email them the portal link now</div></label>`}`,
+      foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>${e ? 'Save changes' : 'Add affiliate'}</button>` });
+    const setDm = v => { $$('input[name=af_dm]', m).forEach(r => { r.checked = r.value === v; r.closest('.opt').classList.toggle('on', r.checked); }); $('#af_docs', m).classList.toggle('hidden', v !== 'custom'); };
+    const req = e ? e.docsRequested : 'auto';
+    setDm(Array.isArray(req) ? 'custom' : 'auto');
+    if (Array.isArray(req)) $$('#af_docs .chip', m).forEach(c => c.classList.toggle('on', req.includes(c.dataset.k)));
+    $$('input[name=af_dm]', m).forEach(r => r.onchange = () => setDm(r.value));
+    $$('input[name=af_fee]', m).forEach(r => r.onchange = () => $$('input[name=af_fee]', m).forEach(o => o.closest('.opt').classList.toggle('on', o.checked)));
+    $$('#af_mk .chip, #af_docs .chip', m).forEach(c => c.onclick = () => c.classList.toggle('on'));
+    $$('.seg button', m).forEach(b => b.onclick = () => {
+      mode = b.dataset.m; $$('.seg button', m).forEach(x => x.classList.toggle('on', x === b));
+      $('#af_folderbox', m).classList.toggle('hidden', mode !== 'existing');
+      $('#modehelp', m).innerHTML = mode === 'existing' ? 'For affiliates you already work with: link their existing Drive folder, pick only the documents you need from them, and choose whether to email them now. They\'ll appear in the same dashboard. <b>Have a lot of them?</b> <button class="link" id="goimp">Import them all from your Affiliates folder</button>.' : 'We\'ll create their Drive folder inside your Affiliates folder and email them their private portal link.';
+      if (mode === 'existing') setDm('custom'); else setDm('auto');
+      if ($('#goimp', m)) $('#goimp', m).onclick = () => { m.remove(); this.importModal(); };
+    });
+    $('[data-c]', m).onclick = () => m.remove();
+    $('[data-s]', m).onclick = async () => {
+      const p = { company: $('#af_company', m).value, contactName: $('#af_contact', m).value, email: $('#af_email', m).value, type: $('#af_type', m).value,
+        markets: $$('#af_mk .chip.on', m).map(c => c.dataset.m), feeIncluded: $('input[name=af_fee]:checked', m).value === 'Y',
+        docsMode: $('input[name=af_dm]:checked', m).value, docs: $$('#af_docs .chip.on', m).map(c => c.dataset.k), folderUrl: $('#af_folder', m).value };
+      try {
+        if (e) { p.id = e.id; p.notes = e.notes; await api('affUpdate', p, { text: 'Saving…' }); m.remove(); toast('Saved', 'ok'); this.refreshAff(); }
+        else {
+          p.existing = mode === 'existing'; p.sendInvite = $('#af_send', m).checked;
+          const r = await api('affCreate', p, { text: p.sendInvite ? 'Creating folder and sending invite…' : 'Creating…' });
+          m.remove(); toast(p.sendInvite ? 'Affiliate added and invite sent!' : 'Affiliate added', 'ok'); await this.load(true); this.openAff(r.id);
+        }
+      } catch (er) { toast(er.message, 'bad'); }
+    };
+  },
+
+
+  /* ---------------- IMPORT EXISTING AFFILIATE FOLDERS ---------------- */
+  async importModal() {
+    let r;
+    try { r = await api('scanFolders', {}, { text: 'Looking through your Affiliates folder…' }); } catch (e) { return toast(e.message, 'bad'); }
+    const D = this.data;
+    const F = r.folders;
+    const m = modal({ size: 'wide', kicker: 'Existing affiliates', title: 'Import from your Affiliates folder', body: `
+      <p class="small muted">Folder: <a href="${esc(r.rootUrl)}" target="_blank">${esc(r.rootName)} ↗</a> · <b>${F.length}</b> folder${F.length === 1 ? '' : 's'} not in the portal yet${r.alreadyLinked ? ' · ' + r.alreadyLinked + ' already connected' : ''}.
+      Each folder you import becomes an affiliate in the dashboard, linked to that same folder — their old documents stay where they are, and anything new they upload lands there too.</p>
+      ${F.length ? `
+      <div class="card" style="padding:16px;margin:12px 0;box-shadow:none">
+        <div class="grid3">
+          <div><label class="f">Partnership Type for all <span class="muted">(change per row below)</span></label><select class="in" id="im_type"><option value="">— choose —</option>${D.types.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>
+          <div><label class="f">Implementation Fee ($1,500)</label><select class="in" id="im_fee"><option value="Y">Included</option><option value="N" selected>Not included (already onboarded)</option></select></div>
+          <div><label class="f">When I import</label><label class="opt" style="margin:0"><input type="checkbox" id="im_send"> <div class="small">Email each affiliate their portal link now <span class="muted">(only rows with an email)</span></div></label></div>
+        </div>
+        <label class="f" style="margin-top:12px">Documents to request from them</label>
+        <div class="seg" style="margin-bottom:8px"><button data-dm="custom" class="on">Only what I pick</button><button data-dm="auto">Everything that applies</button></div>
+        <div class="chips" id="im_docs">${D.docsMeta.filter(x => x.key !== 'profile').map(x => `<span class="chip ${['insurance', 'license', 'roster', 'w9'].includes(x.key) ? 'on' : ''}" data-k="${x.key}">${esc(x.label)}</span>`).join('')}</div>
+        <div class="help">Tip: for existing affiliates, pick only the documents you need updated (e.g. insurance, licenses, roster). You can request more anytime from their page.</div>
+      </div>
+      <div class="row" style="margin:6px 0"><input class="in" id="im_q" placeholder="Filter folders…" style="max-width:260px"><button class="link small" id="im_all">Select all</button><button class="link small" id="im_none">Select none</button><span class="spacer"></span><span class="small"><b id="im_n">0</b> selected</span></div>
+      <div class="scrollx" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:14px">
+        <table class="rost"><thead><tr><th></th><th>Folder</th><th>Company name</th><th>Contact name</th><th>Email</th><th>Partnership Type</th><th>Markets <span class="tiny muted">e.g. CA, IL</span></th></tr></thead><tbody>
+        ${F.map((f, i) => `<tr data-i="${i}" data-name="${esc(f.name.toLowerCase())}"><td style="padding:8px"><input type="checkbox" class="im_ck"></td>
+          <td style="padding:8px;min-width:170px"><a href="${esc(f.url)}" target="_blank" title="${esc(f.sample.join('\n'))}">📁 ${esc(f.name)}</a><div class="tiny muted">${f.files} file${f.files === 1 ? '' : 's'}${f.subfolders ? ' · ' + f.subfolders + ' subfolder' + (f.subfolders === 1 ? '' : 's') : ''}${f.updated ? ' · updated ' + fmtD(f.updated) : ''}</div></td>
+          <td><input class="in im_company" value="${esc(f.name)}"></td><td><input class="in im_contact"></td><td><input class="in im_email" type="email" style="min-width:190px" placeholder="optional"></td>
+          <td><select class="in im_type" style="min-width:170px"><option value="">(use the one above)</option>${D.types.map(t => `<option>${esc(t)}</option>`).join('')}</select></td>
+          <td><input class="in im_mk" style="min-width:90px"></td></tr>`).join('')}
+        </tbody></table></div>
+      <p class="help">No email yet? That's fine — import now, then add their email from their page when you have it. Hover a folder name to see what's inside.</p>`
+      : `<div class="empty" style="padding:30px"><div class="script" style="font-size:40px">All connected</div>Every folder in your Affiliates folder is already in the portal.</div>`}`,
+      foot: F.length ? `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>Import selected</button>` : '' });
+    if (!F.length) return;
+    let dm = 'custom';
+    $$('[data-dm]', m).forEach(b => b.onclick = () => { dm = b.dataset.dm; $$('[data-dm]', m).forEach(x => x.classList.toggle('on', x === b)); $('#im_docs', m).classList.toggle('hidden', dm !== 'custom'); });
+    $$('#im_docs .chip', m).forEach(c => c.onclick = () => c.classList.toggle('on'));
+    const cnt = () => { $('#im_n', m).textContent = $$('.im_ck:checked', m).length; $('[data-s]', m).textContent = 'Import selected (' + $$('.im_ck:checked', m).length + ')'; };
+    $$('.im_ck', m).forEach(c => c.onchange = cnt);
+    $$('tbody tr', m).forEach(tr => $$('input.in, select', tr).forEach(i => i.addEventListener('input', () => { $('.im_ck', tr).checked = true; cnt(); })));
+    $('#im_all', m).onclick = () => { $$('tbody tr', m).filter(tr => tr.style.display !== 'none').forEach(tr => $('.im_ck', tr).checked = true); cnt(); };
+    $('#im_none', m).onclick = () => { $$('.im_ck', m).forEach(c => c.checked = false); cnt(); };
+    $('#im_q', m).oninput = e => { const q = e.target.value.toLowerCase(); $$('tbody tr', m).forEach(tr => tr.style.display = tr.dataset.name.includes(q) ? '' : 'none'); };
+    cnt();
+    $('[data-c]', m).onclick = () => m.remove();
+    $('[data-s]', m).onclick = async () => {
+      const def = $('#im_type', m).value;
+      const rows = []; let bad = '';
+      $$('tbody tr', m).forEach(tr => {
+        if (!$('.im_ck', tr).checked) return;
+        const f = F[Number(tr.dataset.i)];
+        const type = $('.im_type', tr).value || def;
+        const company = $('.im_company', tr).value.trim();
+        if (!type && !bad) bad = `Please choose a Partnership Type for "${company}" (or set one for all at the top).`;
+        rows.push({ folderId: f.folderId, company, contactName: $('.im_contact', tr).value, email: $('.im_email', tr).value.trim(), type,
+          markets: $('.im_mk', tr).value.toUpperCase().split(/[^A-Z]+/).filter(x => D.markets.includes(x)) });
+      });
+      if (!rows.length) return toast('Tick at least one folder.', 'bad');
+      if (bad) return toast(bad, 'bad');
+      const docs = $$('#im_docs .chip.on', m).map(c => c.dataset.k);
+      if (dm === 'custom' && !docs.length) return toast('Pick at least one document to request.', 'bad');
+      const send = $('#im_send', m).checked;
+      if (!await confirmBox('Import affiliates?', `Add <b>${rows.length}</b> affiliate${rows.length > 1 ? 's' : ''} to the portal${send ? ' and email the ones with an email address their portal link' : ''}?`, 'Import')) return;
+      try {
+        const res = await api('importFolders', { rows, docsMode: dm, docs, feeIncluded: $('#im_fee', m).value === 'Y', sendInvite: send }, { text: `Importing ${rows.length} affiliate(s)…` });
+        m.remove();
+        toast(`Imported ${res.added}${res.invited ? ' · ' + res.invited + ' invited' : ''}`, 'ok');
+        if (res.skipped.length) modal({ title: 'Some were skipped', body: `<ul>${res.skipped.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` });
+        this.view = 'affs'; this.load(true);
+      } catch (e) { toast(e.message, 'bad'); }
+    };
+  },
+
+  /* ---------------- REQUEST UPDATED DOCUMENTS ---------------- */
+  requestModal() {
+    const d = this.cur;
+    const m = modal({ size: 'mid', title: 'Request documents', kicker: esc(d.company), body: `<p class="small muted">Pick what you need. Already-done items are re-opened as "Need more info" so the affiliate can upload or sign a fresh copy (old files move to the Archive folder). The affiliate gets an email right away.</p>
+      <div class="chips" id="rq">${this.data.docsMeta.filter(x => x.key !== 'profile').map(x => `<span class="chip" data-k="${x.key}">${esc(x.label)}</span>`).join('')}</div>
+      <div class="fld" style="margin-top:14px"><label class="f">Message</label><textarea class="in" id="rqm" placeholder="e.g. Your insurance certificate expired on 12/01. Please upload the renewed one."></textarea></div>`,
+      foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>Send request</button>` });
+    $$('#rq .chip', m).forEach(c => c.onclick = () => c.classList.toggle('on'));
+    $('[data-c]', m).onclick = () => m.remove();
+    $('[data-s]', m).onclick = async () => {
+      try { await api('docRequest', { id: d.id, keys: $$('#rq .chip.on', m).map(c => c.dataset.k), message: $('#rqm', m).value }, { text: 'Sending request…' }); m.remove(); toast('Request sent', 'ok'); this.refreshAff(); }
+      catch (e) { toast(e.message, 'bad'); }
+    };
+  },
+
+  /* ---------------- FOLLOW UP (one, some, or all) ---------------- */
+  followUpModal(preselect) {
+    const list = this.data.affiliates.filter(a => a.status !== 'Complete' && a.missing > 0 && a.email && (this.showTests || !a.isTest || (preselect && preselect.includes(a.id))))
+      .sort((x, y) => String(x.lastFollowUpAt || x.invitedAt || '').localeCompare(String(y.lastFollowUpAt || y.invitedAt || '')));
+    const auto = this.data.settings.autoFollowDays;
+    const m = modal({ size: 'mid', kicker: 'Follow up', title: 'Send missing-document reminders', body: list.length ? `
+      <p class="small muted">Each affiliate gets their own email listing exactly what's still missing (plus any notes on items that need fixing) and their portal link.</p>
+      <div class="row" style="margin:8px 0"><button class="link small" id="fa">Select all</button><button class="link small" id="fn">Select none</button><span class="spacer"></span><span class="small"><b id="fcount">0</b> selected</span></div>
+      <div class="fu-list">${list.map(a => `<label class="fu-item"><input type="checkbox" value="${a.id}" ${!preselect || preselect.includes(a.id) ? 'checked' : ''}>
+        <div style="flex:1"><b>${esc(a.company)}</b> ${a.isTest ? '<span class="tag test">TEST</span>' : ''} ${pill(a.status)}<div class="tiny muted">${a.missing} missing · ${a.lastFollowUpAt ? 'last follow-up ' + ago(a.lastFollowUpAt) : a.invitedAt ? 'invited ' + ago(a.invitedAt) : 'not invited yet'} · ${a.followUpCount} sent so far</div></div></label>`).join('')}</div>
+      <div class="fld" style="margin-top:14px"><label class="f">Add a personal message <span class="muted">(optional)</span></label><textarea class="in" id="fmsg" placeholder="e.g. We'd love to get you set up before the end of the month!"></textarea></div>
+      <div class="small muted">Automatic follow-ups: <b>${auto ? 'every ' + auto + ' days' : 'off'}</b> · <button class="link" id="fset">change in Settings</button></div>`
+      : '<div class="empty" style="padding:30px"><div class="script" style="font-size:40px">All caught up</div>No affiliates are missing documents right now.</div>',
+      foot: list.length ? `<button class="btn ghost" data-c>Cancel</button><button class="btn soft" data-all>Follow up ALL (${list.filter(a => !a.isTest).length})</button><button class="btn rose" data-sel>Send to selected</button>` : '' });
+    if (!list.length) return;
+    const cnt = () => $('#fcount', m).textContent = $$('.fu-list input:checked', m).length;
+    cnt(); $$('.fu-list input', m).forEach(i => i.onchange = cnt);
+    $('#fa', m).onclick = () => { $$('.fu-list input', m).forEach(i => i.checked = true); cnt(); };
+    $('#fn', m).onclick = () => { $$('.fu-list input', m).forEach(i => i.checked = false); cnt(); };
+    $('#fset', m).onclick = () => { m.remove(); this.view = 'set'; this.shell(); };
+    $('[data-c]', m).onclick = () => m.remove();
+    const send = async ids => {
+      if (!ids.length) { toast('Pick at least one affiliate.', 'bad'); return; }
+      if (!await confirmBox('Send reminders?', `Send a reminder email to <b>${ids.length}</b> affiliate${ids.length > 1 ? 's' : ''}?`, 'Send')) return;
+      try { const r = await api('followUp', { ids, message: $('#fmsg', m).value }, { text: `Sending ${ids.length} reminder(s)…` }); m.remove(); toast(`Sent ${r.sent} reminder${r.sent === 1 ? '' : 's'}${r.skipped ? ' · ' + r.skipped + ' skipped (nothing missing)' : ''}`, 'ok'); this.load(true); }
+      catch (e) { toast(e.message, 'bad'); }
+    };
+    $('[data-sel]', m).onclick = () => send($$('.fu-list input:checked', m).map(i => i.value));
+    $('[data-all]', m).onclick = () => send(list.filter(a => !a.isTest).map(a => a.id));
+  },
+
+  /* ---------------- TEST PORTAL ---------------- */
+  testModal() {
+    const tests = this.data.affiliates.filter(a => a.isTest);
+    const m = modal({ kicker: 'Practice run', title: 'Test the portal', body: `<p>Creates a practice affiliate (markets CA + IL, so you see every section) and opens its portal in a new tab.</p>
+      <div class="alert info small">Everything in test mode goes <b>only to you</b> — signing codes, countersign requests and completed PDFs. Tests are hidden from your numbers, and you can delete them anytime.</div>
+      <div class="fld"><label class="f">Partnership Type</label><select class="in" id="tt">${this.data.types.map(t => `<option ${t === 'Integrated Partner - Sunrun' ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+      <label class="opt"><input type="checkbox" id="tf" checked> <div>Include the Implementation Fee</div></label>
+      ${tests.length ? `<div class="small muted" style="margin-top:10px">You have ${tests.length} test affiliate(s). <button class="link" id="seet">See them</button></div>` : ''}`,
+      foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>Create &amp; open test portal</button>` });
+    $('[data-c]', m).onclick = () => m.remove();
+    if ($('#seet', m)) $('#seet', m).onclick = () => { m.remove(); this.showTests = true; this.view = 'affs'; this.shell(); };
+    $('[data-s]', m).onclick = async () => {
+      const w = window.open('', '_blank');
+      try { const r = await api('testCreate', { type: $('#tt', m).value, feeIncluded: $('#tf', m).checked }, { text: 'Creating test portal…' }); m.remove(); if (w) w.location = r.link; else window.open(r.link, '_blank'); toast('Test portal opened in a new tab', 'ok'); this.showTests = true; this.load(true); }
+      catch (e) { if (w) w.close(); toast(e.message, 'bad'); }
+    };
+  },
+
+  /* ---------------- TIMELINE ---------------- */
+  timeView() {
+    const A = this.affs().slice().sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)));
+    const testIds = new Set(this.data.affiliates.filter(a => a.isTest).map(a => a.id));
+    if (!A.length) { $('#view').innerHTML = '<div class="card empty" style="padding:40px">No affiliates yet.</div>'; return; }
+    const t0 = Math.min(...A.map(a => new Date(a.createdAt).getTime())) - DAY / 2, t1 = Date.now() + DAY / 2, span = t1 - t0;
+    const x = iso => ((new Date(iso).getTime() - t0) / span * 100).toFixed(2) + '%';
+    const ticks = []; const step = span > 120 * DAY ? 30 : span > 30 * DAY ? 7 : span > 8 * DAY ? 2 : 1;
+    for (let t = t0 + DAY / 2; t <= t1; t += step * DAY) ticks.push(t);
+    const color = a => a.status === 'Complete' ? 'var(--ok)' : a.status === 'Action Needed' ? 'var(--bad)' : this.waitingOnUs(a) ? 'var(--warn)' : 'var(--rose)';
+    const evs = this.data.events.filter(e => this.showTests || !testIds.has(e.affiliateId));
+    const days = {}; evs.forEach(e => { const k = new Date(e.ts).toDateString(); (days[k] = days[k] || []).push(e); });
+    $('#view').innerHTML = `<div class="card"><div class="row"><h3>Onboarding journeys</h3><span class="spacer"></span><label class="small muted"><input type="checkbox" id="st" ${this.showTests ? 'checked' : ''}> show tests</label></div>
+      <p class="small muted">Each bar runs from the day the affiliate was added until they finished (or today). ● = first opened their portal, ★ = complete. Click a row for details.</p>
+      <div class="gantt"><div class="g-axis"><div></div><div class="g-ticks">${ticks.map(t => `<span style="left:${((t - t0) / span * 100).toFixed(2)}%">${new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>`).join('')}</div></div>
+      ${A.map(a => { const end = a.completedAt || new Date().toISOString(); return `<div class="g-row" data-id="${a.id}"><div class="g-name">${esc(a.company)} <span class="tiny muted">${daysF(ms(a.createdAt, a.completedAt))}</span></div>
+        <div class="g-track"><div class="g-today" style="left:${x(new Date().toISOString())}"></div><div class="g-bar" title="${esc(a.company)} · ${esc(a.status)}" style="left:${x(a.createdAt)};width:calc(${x(end)} - ${x(a.createdAt)});background:${color(a)};opacity:${a.status === 'Complete' ? 1 : .75}"></div>
+        ${a.firstOpenedAt ? `<div class="g-dot" title="First opened ${fmtDT(a.firstOpenedAt)}" style="left:${x(a.firstOpenedAt)};background:var(--brown)">●</div>` : ''}
+        ${a.completedAt ? `<div class="g-dot" title="Completed ${fmtDT(a.completedAt)}" style="left:${x(a.completedAt)};background:var(--ok)">★</div>` : ''}</div></div>`; }).join('')}</div>
+      <div class="legend"><span style="--c:var(--rose)">Waiting on affiliate</span><span style="--c:var(--warn)">Waiting on GOODPWR</span><span style="--c:var(--bad)">Needs fix</span><span style="--c:var(--ok)">Complete</span></div></div>
+      <div class="card" style="margin-top:16px"><h3>Activity log</h3><p class="small muted">Latest ${evs.length} events</p>
+      <div class="feed">${Object.keys(days).map(k => `<div class="feed-day">${new Date(k).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>${days[k].map(e => { const a = this.aff(e.affiliateId); return `<div class="e"><div class="tm">${fmtT(e.ts)}</div><div><b>${esc(e.event)}</b>${a ? ` · <button class="link" data-id="${a.id}">${esc(a.company)}</button>` : ''}${e.docKey ? ' · ' + esc(this.label(e.docKey)) : ''}<div class="tiny muted">${esc(e.actor)}${e.detail ? ' — ' + esc(e.detail) : ''}</div></div></div>`; }).join('')}`).join('')}</div></div>`;
+    $$('[data-id]', $('#view')).forEach(el => el.onclick = () => this.openAff(el.dataset.id, 'tl'));
+    $('#st').onchange = e => { this.showTests = e.target.checked; this.shell(); };
+  },
+
+  /* ---------------- SETTINGS ---------------- */
+  setView() {
+    const s = this.data.settings;
+    const f = (id, label, help, val, ph) => `<div class="fld"><label class="f">${label}</label><input class="in" id="s_${id}" value="${esc(val || '')}" placeholder="${esc(ph || '')}">${help ? `<div class="help">${help}</div>` : ''}</div>`;
+    const sampleKeys = this.data.docsMeta.filter(d => d.key !== 'profile' && d.key !== 'roster');
+    $('#view').innerHTML = `<div class="setgrid">
+      <div class="card"><h3>Countersigning</h3><p class="small muted">Every signed Agreement, Battery-Only Addendum and ACH form is sent here for countersignature.</p>
+        ${f('countersignerName', 'Name', '', s.countersignerName)}${f('countersignerEmail', 'Email', '', s.countersignerEmail)}${f('countersignerTitle', 'Title', '', s.countersignerTitle)}</div>
+      <div class="card"><h3>Emails</h3>
+        ${f('notifyEmails', 'Notify these people when things complete', 'Separate with commas.', s.notifyEmails)}
+        ${f('replyTo', 'Reply-to address on emails', 'When affiliates hit reply, it goes here.', s.replyTo)}
+        ${f('financeEmails', 'Finance team (can see full banking info)', 'Separate with commas. Everyone else sees •••• last 4 digits only.', s.financeEmails)}</div>
+      <div class="card"><h3>Automatic follow-ups</h3><p class="small muted">Optional. Once a day the portal emails affiliates who still have missing documents, if they haven't heard from us in this many days. Tests are never included.</p>
+        <select class="in" id="s_autoFollowDays">${[0, 3, 5, 7, 10, 14].map(n => `<option value="${n}" ${Number(s.autoFollowDays) === n ? 'selected' : ''}>${n ? 'Every ' + n + ' days' : 'Off — I\'ll follow up myself'}</option>`).join('')}</select></div>
+      <div class="card"><h3>Links &amp; folders</h3>
+        ${f('rootFolderUrl', 'Affiliates Drive folder', 'New affiliate folders are created inside this folder.', s.rootFolderUrl, 'https://drive.google.com/drive/folders/…')}
+        ${f('ilRegLink', 'IL Designee Registration link', 'Shown to Illinois affiliates on the "Designee Registration (online)" step.', s.ilRegLink, 'https://…')}
+        ${f('portalUrl', 'Portal address (this page)', 'Used in every email link. Your GitHub Pages address.', s.portalUrl)}
+        ${f('logoUrl', 'GOODPWR logo link (for emails)', '', s.logoUrl)}
+        <div class="small"><a href="${esc(this.data.dbUrl)}" target="_blank">Open the database spreadsheet ↗</a></div></div>
+      <div class="card"><h3>Sample documents</h3><p class="small muted">Upload a blank/sample copy so affiliates know exactly what to send. They'll see a "View sample document" button on that step.</p>
+        ${sampleKeys.map(d => `<div class="li" style="cursor:default"><div style="flex:1"><b>${esc(d.label)}</b><div class="tiny muted">${s.refs[d.key] ? '📄 ' + esc(s.refs[d.key]) : 'No sample'}</div></div>
+          ${s.refs[d.key] ? `<button class="btn xs ghost" data-view="${d.key}">View</button><button class="btn xs ghost" data-rm="${d.key}">Remove</button>` : ''}<label class="btn xs soft">${s.refs[d.key] ? 'Replace' : 'Upload'}<input type="file" class="hidden" data-ref="${d.key}"></label></div>`).join('')}
+        <div class="help">Sunrun Background Check and Insurance already show their requirements built in.</div></div>
+      <div class="card"><h3>Verify a signed PDF</h3><p class="small muted">If anyone says "I didn't sign that", upload the PDF here. We check its fingerprint against our records — any edit to the file will not match.</p>
+        <label class="drop"><input type="file" accept=".pdf" id="vpdf"> ⇪ Choose a signed PDF</label><div id="vres" style="margin-top:10px"></div></div>
+    </div><div class="row" style="margin-top:16px"><span class="spacer"></span><button class="btn rose big" id="ssave">Save settings</button></div>`;
+    $('#ssave').onclick = async () => {
+      const v = {}; ['countersignerName', 'countersignerEmail', 'countersignerTitle', 'notifyEmails', 'replyTo', 'financeEmails', 'autoFollowDays', 'rootFolderUrl', 'ilRegLink', 'portalUrl', 'logoUrl'].forEach(k => v[k] = $('#s_' + k).value);
+      try { await api('settingsSave', { settings: v }, { text: 'Saving…' }); toast('Settings saved', 'ok'); this.load(true); } catch (e) { toast(e.message, 'bad'); }
+    };
+    $$('[data-ref]').forEach(inp => inp.onchange = async () => { try { const f = await readFile(inp.files[0]); await api('refUpload', Object.assign({ key: inp.dataset.ref }, f), { text: 'Uploading sample…' }); toast('Sample saved', 'ok'); this.load(true); } catch (e) { toast(e.message, 'bad'); } });
+    $$('[data-rm]').forEach(b => b.onclick = async () => { try { await api('refRemove', { key: b.dataset.rm }, { text: 'Removing…' }); this.load(true); } catch (e) { toast(e.message, 'bad'); } });
+    $$('[data-view]').forEach(b => b.onclick = async () => { const w = window.open('', '_blank'); try { openB64(await api('staffRef', { key: b.dataset.view }, { text: 'Opening…' }), w); } catch (e) { if (w) w.close(); toast(e.message, 'bad'); } });
+    $('#vpdf').onchange = async e => {
+      try {
+        const f = await readFile(e.target.files[0]); const r = await api('verifyPdf', { b64: f.b64 }, { text: 'Checking fingerprint…' });
+        $('#vres').innerHTML = r.match ? `<div class="alert ok"><b>✓ Authentic — matches our records.</b><br>${esc(r.doc)} · ${esc(r.company)}<br>Envelope ${esc(r.signId)}<br>Signed by ${esc(r.signer)} on ${esc(r.signedAt)}${r.countersigner ? `<br>Countersigned by ${esc(r.countersigner)} on ${esc(r.csSignedAt)}` : ''}</div>`
+          : `<div class="alert bad"><b>✗ No match.</b> This file is not one of our completed PDFs, or it was changed after signing.<div class="code" style="margin-top:6px">${esc(r.hash)}</div></div>`;
+      } catch (er) { toast(er.message, 'bad'); }
+      e.target.value = '';
+    };
+  }
+};
+
+/* ---------------- start ---------------- */
+document.addEventListener('DOMContentLoaded', () => {
+  setFavicon();
+  if (API_URL.indexOf('PASTE_') === 0) {
+    $('#app').innerHTML = `<div class="login"><div class="card"><div class="script" style="font-size:44px">Almost there</div><h2>Connect the backend</h2><p class="muted">Open <b>index.html</b> and paste your Apps Script Web App <b>/exec</b> link into <code>API_URL</code> at the top of the script.</p></div></div>`;
+    return;
+  }
+  const q = new URLSearchParams(location.search);
+  if (q.get('a')) { document.title = 'Affiliate Onboarding · GOODPWR Solar'; Portal.init(q.get('a')); }
+  else if (q.get('cs')) { document.title = 'Countersign · GOODPWR Solar'; CS.init(q.get('cs')); }
+  else Staff.init();
+});
+</script>
+</body>
+</html>
