@@ -596,9 +596,11 @@ const Portal = {
         <p class="muted" style="max-width:560px;margin:0 auto">${all ? 'Thank you! Everything is in. GOODPWR Solar will review and countersign, and we\'ll email you when each document is complete.' : 'Let\'s get your GOODPWR Solar affiliate onboarding done. Tap any item below to start — you can do them in any order and come back anytime.'}</p>
         <div class="prog"><div class="row small" style="justify-content:space-between;margin-bottom:6px"><b>${done} of ${docs.length} complete</b><span class="muted">${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
       </section>
+      ${docs.some(d => (d.key === 'insurance' || d.key === 'license') && !this.done(d.status)) ? `<div class="alert warn row" style="justify-content:space-between"><div>📋 <b>Before you get your insurance certificates:</b> they must list <mark style="background:#fff2a8;padding:1px 4px;border-radius:3px"><b>GoodPWR Solar LLC, 16615 W 93rd Pl, Arvada, CO 80007</b></mark> as Certificate Holder and Additional Insured.</div><button class="btn xs soft" id="reqs">Read the requirements</button></div>` : ''}
       ${fixes.length ? `<div class="alert bad"><b>${fixes.length} item${fixes.length > 1 ? 's need' : ' needs'} your update:</b> ${fixes.map(f => esc(f.label)).join(', ')}</div>` : ''}
       ${groups.map(g => `<div class="group-t"><h3>${esc(g)}</h3><div class="line"></div></div><div class="items">${docs.filter(x => x.group === g).map(card).join('')}</div>`).join('')}`);
     $$('.item').forEach(el => el.onclick = () => this.open(el.dataset.k));
+    if ($('#reqs')) $('#reqs').onclick = async () => { try { const r = await api('portalDoc', { token: this.token, key: 'requirements' }, { text: 'Opening…' }); modal({ size: 'mid', kicker: 'Instructions', title: 'Licensing &amp; Insurance Requirements', body: `<div class="docview">${r.html}</div>` }); } catch (e) { toast(e.message, 'bad'); } };
     window.scrollTo(0, 0);
   },
   async reload(d) { this.d = d || await api('portalLoad', { token: this.token }); },
@@ -808,7 +810,7 @@ const Portal = {
     if (x.perMarket) slots = this.d.markets.concat(['General']).map(m => ({ id: 'license', market: m, label: m === 'General' ? 'Other / general license (optional)' : m + ' license', required: false }));
     const fileFor = s => x.files.find(f => f.slot === s.id && (f.market || '') === (s.market || ''));
     el.innerHTML = `
-      ${x.sample ? `<div class="card" style="margin:14px 0"><div class="row"><b class="serif" style="font-size:20px">${x.key === 'insurance' ? 'What your insurance must show' : 'Please read'}</b></div><div class="docview short" id="sample" style="margin-top:10px"><div class="empty">Loading…</div></div></div>` : ''}
+      ${x.sample ? `<div class="card" style="margin:14px 0"><div class="row"><b class="serif" style="font-size:20px">${x.key === 'insurance' || x.key === 'license' ? 'Licensing &amp; Insurance Requirements' : 'Please read'}</b><span class="spacer"></span>${x.key === 'insurance' ? '<button class="btn xs rose" id="copycoi">⧉ Copy email for my insurance agent</button>' : ''}</div><div class="docview short" id="sample" style="margin-top:10px"><div class="empty">Loading…</div></div></div>` : ''}
       ${x.link || x.hasRef ? `<div class="row" style="margin:12px 0">${x.link ? `<a class="btn soft sm" href="${esc(x.link.url)}" target="_blank" rel="noopener">⇩ ${esc(x.link.label)}</a>` : ''}${x.hasRef ? `<button class="btn soft sm" id="ref">👁 View sample document</button>` : ''}</div>` : ''}
       <div class="card" style="margin-top:14px">
         <div class="sec-t"><span class="n">⇪</span> Upload</div>
@@ -820,6 +822,13 @@ const Portal = {
         <p class="help">PDF or photo, up to 15 MB. Files save right away. When all required files are in, it goes to GOODPWR for review.</p>
       </div>`;
     if (x.sample) api('portalDoc', { token: this.token, key: x.key }, { quiet: true }).then(r => $('#sample').innerHTML = r.html).catch(e => $('#sample').innerHTML = esc(e.message));
+    if ($('#copycoi')) $('#copycoi').onclick = async () => {
+      const box = $$('#sample div[style*="dashed"]')[0];
+      if (!box) return toast('Still loading — try again in a second.', 'bad');
+      try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([box.innerHTML], { type: 'text/html' }), 'text/plain': new Blob([box.innerText], { type: 'text/plain' }) })]); }
+      catch (e) { await navigator.clipboard.writeText(box.innerText); }
+      toast('Copied! Paste it into an email to your insurance agent.', 'ok');
+    };
     if ($('#ref')) $('#ref').onclick = async () => { const w = window.open('', '_blank'); try { openB64(await api('portalRef', { token: this.token, key: x.key }, { text: 'Opening sample…' }), w); } catch (e) { if (w) w.close(); toast(e.message, 'bad'); } };
     $$('.slot', el).forEach(sl => {
       const s = slots[Number(sl.dataset.i)];
