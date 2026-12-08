@@ -394,7 +394,7 @@ function openB64(o, win) {
 const DOC_STATUS = {
   'Not Started': 'p-gray', 'Submitted': 'p-info', 'Awaiting Countersign': 'p-warn', 'Countersigned': 'p-warn', 'Signed': 'p-info',
   'Approved': 'p-ok', 'Completed': 'p-ok', 'Rejected': 'p-bad', 'Need More Info': 'p-bad',
-  'Not Sent': 'p-gray', 'Invited': 'p-rose', 'In Progress': 'p-info', 'Under Review': 'p-warn', 'Action Needed': 'p-bad', 'Complete': 'p-ok'
+  'Not Sent': 'p-gray', 'Invited': 'p-rose', 'In Progress': 'p-info', 'Under Review': 'p-warn', 'Action Needed': 'p-bad', 'Complete': 'p-ok', 'Active': 'p-ok'
 };
 const LABEL_FOR_AFFILIATE = { 'Submitted': 'Sent for review', 'Awaiting Countersign': 'Signed · waiting for GOODPWR', 'Approved': 'Approved', 'Completed': 'Done', 'Not Started': 'To do', 'Need More Info': 'Needs your update', 'Rejected': 'Needs your update' };
 function pill(s, aff) { return `<span class="pill ${DOC_STATUS[s] || 'p-gray'}">${esc(aff ? (LABEL_FOR_AFFILIATE[s] || s) : s)}</span>`; }
@@ -926,7 +926,7 @@ const Staff = {
     catch (e) { if (this.session) toast(e.message, 'bad'); }
   },
   affs() { return this.data.affiliates.filter(a => this.showTests || !a.isTest); },
-  isActive(a) { return a.source === 'existing' || a.status === 'Complete' || !!a.completedAt; },
+  isActive(a) { return a.source === 'existing' || a.status === 'Complete' || a.status === 'Active' || !!a.completedAt; },
   onboarding() { return this.affs().filter(a => !this.isActive(a)); },
   aff(id) { return this.data.affiliates.find(a => a.id === id); },
   metaOf(k) { return this.data.docsMeta.find(d => d.key === k) || (this.data.custom || {})[k] || { key: k, label: k, group: '', kind: 'upload', slots: [] }; },
@@ -934,7 +934,7 @@ const Staff = {
   shell() {
     const navs = [['dash', '◐', 'Dashboard'], ['affs', '✿', 'Onboarding'], ['active', '❀', 'Active Affiliates'], ['docs', '📄', 'Other Documents'], ['time', '◷', 'Timeline'], ['set', '⚙', 'Settings']];
     const titles = { dash: ['Dashboard', 'overview'], affs: ['Onboarding', 'in progress'], active: ['Active Affiliates', 'partners'], docs: ['Other Documents', 'library'], time: ['Timeline', 'journey'], set: ['Settings', 'setup'] };
-    const missingCount = this.data.affiliates.filter(a => !a.isTest && a.email && a.status !== 'Complete' && a.missing > 0).length;
+    const missingCount = this.data.affiliates.filter(a => !a.isTest && a.email && a.invitedAt && a.status !== 'Complete' && a.missing > 0).length;
     $('#app').innerHTML = `<div class="shell">
       <aside class="side"><div class="brand brush"><div><span class="brand-a">Affiliate</span><span class="brand-b">Portal</span></div></div>
         ${navs.map(n => `<div class="nav ${this.view === n[0] ? 'on' : ''}" data-v="${n[0]}"><span class="ico">${n[1]}</span>${n[2]}</div>`).join('')}
@@ -1043,7 +1043,7 @@ const Staff = {
       <select class="in" id="fs" style="max-width:200px"><option value="">All statuses</option>${['Not Sent', 'Invited', 'In Progress', 'Under Review', 'Action Needed', 'us'].map(s => `<option value="${s}" ${f.status === s ? 'selected' : ''}>${s === 'us' ? 'Waiting on GOODPWR' : s}</option>`).join('')}</select>
       <select class="in" id="ft" style="max-width:240px"><option value="">All partnership types</option>${this.data.types.map(t => `<option ${f.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <label class="small muted"><input type="checkbox" id="st" ${this.showTests ? 'checked' : ''}> show tests</label><span class="spacer"></span>
-      <button class="btn xs soft" id="imp">📁 Import existing folders</button><button class="btn xs ghost" id="csv">⇩ Export CSV</button></div><div id="tbl"></div>`;
+      <button class="btn xs soft" id="imp">📁 Add Drive folders to portal</button><button class="btn xs ghost" id="csv">⇩ Export CSV</button></div><div id="tbl"></div>`;
     const draw = () => {
       const q = f.q.toLowerCase();
       const base = (f.status === 'us' || f.status === 'Action Needed') ? this.affs() : this.onboarding();
@@ -1059,7 +1059,7 @@ const Staff = {
           <td>${pill(a.status)}${this.waitingOnUs(a) && a.status !== 'Complete' ? '<div class="tiny" style="color:var(--warn);margin-top:3px">waiting on us</div>' : ''}</td>
           <td class="small">${fmtD(a.createdAt)}</td><td class="small">${daysF(ms(a.createdAt, a.completedAt))}</td><td class="small muted">${ago(a.lastActivity)}</td>
           <td>${a.status !== 'Complete' && a.missing && a.email ? `<button class="btn xs soft" data-fu="${a.id}" title="Email a reminder of missing documents">✉ Follow up</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`
-        : `<div class="card empty" style="padding:40px"><div class="script" style="font-size:40px">Nothing here yet</div><p>Nobody is onboarding right now. New affiliates show up here until every document is done, then they move to <b>Active Affiliates</b>.</p><div class="row" style="justify-content:center"><button class="btn rose" id="emptyimp">📁 Import existing folders</button><button class="btn soft" id="emptyadd">+ Add affiliate</button></div></div>`;
+        : `<div class="card empty" style="padding:40px"><div class="script" style="font-size:40px">Nothing here yet</div><p>Nobody is onboarding right now. New affiliates show up here until every document is done, then they move to <b>Active Affiliates</b>.</p><div class="row" style="justify-content:center"><button class="btn rose" id="emptyimp">📁 Add Drive folders to portal</button><button class="btn soft" id="emptyadd">+ Add affiliate</button></div></div>`;
       $$('tr.r').forEach(r => r.onclick = e => { if (e.target.dataset.fu) return; this.openAff(r.dataset.id); });
       $$('[data-fu]').forEach(b => b.onclick = e => { e.stopPropagation(); this.followUpModal([b.dataset.fu]); });
       if ($('#emptyadd')) $('#emptyadd').onclick = () => this.affForm();
@@ -1252,7 +1252,7 @@ const Staff = {
     $$('.seg button', m).forEach(b => b.onclick = () => {
       mode = b.dataset.m; $$('.seg button', m).forEach(x => x.classList.toggle('on', x === b));
       $('#af_folderbox', m).classList.toggle('hidden', mode !== 'existing');
-      $('#modehelp', m).innerHTML = mode === 'existing' ? 'For affiliates you already work with: link their existing Drive folder, pick only the documents you need from them, and choose whether to email them now. They\'ll appear in the same dashboard. <b>Have a lot of them?</b> <button class="link" id="goimp">Import them all from your Affiliates folder</button>.' : 'We\'ll create their Drive folder inside your Affiliates folder and email them their private portal link.';
+      $('#modehelp', m).innerHTML = mode === 'existing' ? 'For affiliates you already work with: link their existing Drive folder, pick only the documents you need from them, and choose whether to email them now. They\'ll appear in the same dashboard. <b>Have a lot of them?</b> <button class="link" id="goimp">Add them from your Affiliates folder</button>.' : 'We\'ll create their Drive folder inside your Affiliates folder and email them their private portal link.';
       if (mode === 'existing') setDm('custom'); else setDm('auto');
       if ($('#goimp', m)) $('#goimp', m).onclick = () => { m.remove(); this.importModal(); };
     });
@@ -1277,13 +1277,13 @@ const Staff = {
   /* ---------------- ACTIVE AFFILIATES ---------------- */
   activeView() {
     const f = this.afilt = this.afilt || { q: '', type: '', mk: '', flag: '' };
-    $('#view').innerHTML = `<p class="muted small" style="margin:-10px 0 14px">Everyone already working with GOODPWR: affiliates you imported from the Drive folder, plus new ones who finished onboarding. Folders in your Affiliates Drive folder that aren't connected yet show at the bottom automatically.</p>
+    $('#view').innerHTML = `<p class="muted small" style="margin:-10px 0 14px">Everyone already working with GOODPWR: affiliates added from your Drive folder, plus new ones who finished onboarding. Folders in your Affiliates Drive folder that aren't in the portal yet show at the bottom automatically.</p>
       <div class="row" style="margin-bottom:6px">
       <input class="in" id="aq" placeholder="Search company, contact or email…" style="max-width:300px" value="${esc(f.q)}">
       <select class="in" id="at" style="max-width:230px"><option value="">All partnership types</option>${this.data.types.map(t => `<option ${f.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <select class="in" id="am" style="max-width:150px"><option value="">All markets</option>${this.data.markets.map(m => `<option ${f.mk === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
       <select class="in" id="af" style="max-width:220px"><option value="">Everyone</option><option value="updates" ${f.flag === 'updates' ? 'selected' : ''}>Waiting on updated docs</option><option value="exp" ${f.flag === 'exp' ? 'selected' : ''}>Expiring within 30 days</option><option value="review" ${f.flag === 'review' ? 'selected' : ''}>New uploads to review</option><option value="noemail" ${f.flag === 'noemail' ? 'selected' : ''}>No email yet</option></select>
-      <span class="spacer"></span><button class="btn xs soft" id="aimp">📁 Connect Drive folders</button><button class="btn xs ghost" id="acsv">⇩ Export CSV</button></div>
+      <span class="spacer"></span><button class="btn xs soft" id="aimp">📁 Add Drive folders to portal</button><button class="btn xs ghost" id="acsv">⇩ Export CSV</button></div>
       <div id="atbl"></div><div id="unc" style="margin-top:22px"></div>`;
     const expSoon = a => Object.values(a.docs).some(d => d.expiresOn && (new Date(d.expiresOn) - Date.now()) / DAY <= 30);
     const draw = () => {
@@ -1307,7 +1307,7 @@ const Staff = {
           <td class="small">${s ? `<a href="https://drive.google.com/drive/folders/${esc(a.folderId)}" target="_blank" onclick="event.stopPropagation()">📁 ${s.files} file${s.files === 1 ? '' : 's'}</a><div class="tiny muted">updated ${fmtD(s.updated)}</div>` : `<a href="https://drive.google.com/drive/folders/${esc(a.folderId)}" target="_blank" onclick="event.stopPropagation()">📁 Open</a>`}</td>
           <td>${flags.join(' ') || '<span class="pill p-ok">All good</span>'}</td>
           <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn xs soft" data-rq="${a.id}" title="Ask for updated documents">＋ Request docs</button>${a.missing && a.email ? `<button class="btn xs ghost" data-fu="${a.id}">✉ Follow up</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>`
-        : `<div class="card empty" style="padding:30px">${this.affs().some(a => this.isActive(a)) ? 'No one matches these filters.' : 'No active affiliates connected yet. Connect the folders below to bring them in.'}</div>`;
+        : `<div class="card empty" style="padding:30px">${this.affs().some(a => this.isActive(a)) ? 'No one matches these filters.' : 'No active affiliates in the portal yet. Add the folders below to bring them in.'}</div>`;
       $$('#atbl tr.r').forEach(r => r.onclick = e => { if (e.target.closest('button')) return; this.openAff(r.dataset.id); });
       $$('#atbl [data-fu]').forEach(b => b.onclick = e => { e.stopPropagation(); this.followUpModal([b.dataset.fu]); });
       $$('#atbl [data-rq]').forEach(b => b.onclick = async e => { e.stopPropagation(); await this.openAff(b.dataset.rq); if (this.cur) this.requestModal(); });
@@ -1317,13 +1317,18 @@ const Staff = {
       if (!sc) { $('#unc').innerHTML = '<div class="card"><div class="row"><div class="spin" style="width:22px;height:22px;border-width:3px"></div><span class="muted small">Checking your Affiliates Drive folder…</span></div></div>'; return; }
       if (sc.error) { $('#unc').innerHTML = `<div class="alert bad">${esc(sc.error)}</div>`; return; }
       const F = sc.folders;
-      $('#unc').innerHTML = `<div class="card"><div class="row"><h3>In your Drive, not connected yet</h3><span class="pill ${F.length ? 'p-warn' : 'p-ok'}">${F.length}</span><span class="spacer"></span>
-        <a class="btn xs ghost" href="${esc(sc.rootUrl)}" target="_blank">↗ ${esc(sc.rootName)}</a><button class="btn xs ghost" id="rescan">↻ Refresh</button>${F.length ? `<button class="btn xs rose" id="conall">Connect all…</button>` : ''}</div>
-        <p class="small muted">These affiliate folders are in your Affiliates folder but not in the portal yet. Connect them to track their documents and let them upload updated copies themselves.</p>
+      $('#unc').innerHTML = `<div class="card"><div class="row"><h3>In your Drive, not in the portal yet</h3><span class="pill ${F.length ? 'p-warn' : 'p-ok'}">${F.length}</span><span class="spacer"></span>
+        <a class="btn xs ghost" href="${esc(sc.rootUrl)}" target="_blank">↗ ${esc(sc.rootName)}</a><button class="btn xs ghost" id="rescan">↻ Refresh</button>${F.length ? `<button class="btn xs rose" id="conall">Add all to portal…</button>` : ''}</div>
+        <p class="small muted">These affiliate folders are in your Affiliates Drive folder but not in the portal yet. <b>Add to portal</b> only creates their record here — no email is sent. When you need something from them later, use <b>＋ Request docs</b> and they'll get their portal link.</p>
         ${F.length ? `<div class="items">${F.map(x => `<div class="item" style="cursor:default"><div class="ic">📁</div><div style="flex:1;min-width:0"><div class="t" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.sample.join('\n'))}">${esc(x.name)}</div>
-          <div class="tiny muted">${x.files} file${x.files === 1 ? '' : 's'}${x.updated ? ' · updated ' + fmtD(x.updated) : ''} · <a href="${esc(x.url)}" target="_blank">open</a></div></div><button class="btn xs soft" data-con="${esc(x.folderId)}">Connect</button></div>`).join('')}</div>`
-        : '<div class="empty">Every folder is connected 🎉</div>'}</div>`;
+          <div class="tiny muted">${x.files} file${x.files === 1 ? '' : 's'}${x.updated ? ' · updated ' + fmtD(x.updated) : ''} · <a href="${esc(x.url)}" target="_blank">open</a></div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button class="btn xs soft" data-con="${esc(x.folderId)}">＋ Add to portal</button><button class="link tiny" data-hide="${esc(x.folderId)}" data-nm="${esc(x.name)}" title="Not an affiliate? Hide it from this list">Hide</button></div></div>`).join('')}</div>`
+        : '<div class="empty">Every folder is in the portal 🎉</div>'}
+        ${(sc.hidden || []).length ? `<details style="margin-top:14px"><summary class="small muted" style="cursor:pointer">${sc.hidden.length} folder${sc.hidden.length === 1 ? '' : 's'} hidden (not affiliates)</summary>
+          <div class="list" style="margin-top:8px">${sc.hidden.map(h => `<div class="li" style="cursor:default"><div style="flex:1">📁 <a href="${esc(h.url)}" target="_blank">${esc(h.name)}</a> ${h.auto ? '<span class="tiny muted">— hidden automatically (GOODPWR folder starting with a number or _)</span>' : ''}</div>${h.auto ? '' : `<button class="btn xs ghost" data-unhide="${esc(h.folderId)}" data-nm="${esc(h.name)}">Unhide</button>`}</div>`).join('')}</div></details>` : ''}</div>`;
       $$('[data-con]').forEach(b => b.onclick = () => this.importModal([b.dataset.con]));
+      const hide = async (id, nm, on) => { try { await api('hideFolder', { folderId: id, name: nm, hide: on }, { text: on ? 'Hiding…' : 'Un-hiding…' }); this._scan = null; drawUnc(); scan(); } catch (e) { toast(e.message, 'bad'); } };
+      $$('[data-hide]').forEach(b => b.onclick = () => hide(b.dataset.hide, b.dataset.nm, true));
+      $$('[data-unhide]').forEach(b => b.onclick = () => hide(b.dataset.unhide, b.dataset.nm, false));
       if ($('#conall')) $('#conall').onclick = () => this.importModal(F.map(x => x.folderId));
       $('#rescan').onclick = () => { this._scan = null; drawUnc(); scan(); };
     };
@@ -1350,20 +1355,21 @@ const Staff = {
     try { r = await api('scanFolders', {}, { text: 'Looking through your Affiliates folder…' }); } catch (e) { return toast(e.message, 'bad'); }
     const D = this.data;
     const F = r.folders;
-    const m = modal({ size: 'wide', kicker: 'Existing affiliates', title: 'Import from your Affiliates folder', body: `
+    const m = modal({ size: 'wide', kicker: 'Existing affiliates', title: 'Add affiliates to the portal', body: `
       <p class="small muted">Folder: <a href="${esc(r.rootUrl)}" target="_blank">${esc(r.rootName)} ↗</a> · <b>${F.length}</b> folder${F.length === 1 ? '' : 's'} not in the portal yet${r.alreadyLinked ? ' · ' + r.alreadyLinked + ' already connected' : ''}.
-      Each folder you import becomes an affiliate in the dashboard, linked to that same folder — their old documents stay where they are, and anything new they upload lands there too.</p>
+      Adding a folder just creates the affiliate's record in the portal, linked to that same Drive folder. Nothing is moved and nothing is emailed unless you choose to. Their old documents stay where they are, and anything they upload later lands in that folder.</p>
       ${F.length ? `
       <div class="card" style="padding:16px;margin:12px 0;box-shadow:none">
         <div class="grid3">
           <div><label class="f">Partnership Type for all <span class="muted">(change per row below)</span></label><select class="in" id="im_type"><option value="">— choose —</option>${D.types.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>
           <div><label class="f">Implementation Fee ($1,500)</label><select class="in" id="im_fee"><option value="Y">Included</option><option value="N" selected>Not included (already onboarded)</option></select></div>
-          <div><label class="f">When I import</label><label class="opt" style="margin:0"><input type="checkbox" id="im_send"> <div class="small">Email each affiliate their portal link now <span class="muted">(only rows with an email)</span></div></label></div>
+          <div><label class="f">Emails</label><label class="opt" style="margin:0"><input type="checkbox" id="im_send"> <div class="small">Also email them their portal link now <span class="muted">(off = nothing is sent)</span></div></label></div>
         </div>
         <label class="f" style="margin-top:12px">Documents to request from them</label>
-        <div class="seg" style="margin-bottom:8px"><button data-dm="custom" class="on">Only what I pick</button><button data-dm="auto">Everything that applies</button></div>
-        <div class="chips" id="im_docs">${D.docsMeta.filter(x => x.key !== 'profile').map(x => `<span class="chip ${['insurance', 'license', 'roster', 'w9'].includes(x.key) ? 'on' : ''}" data-k="${x.key}">${esc(x.label)}</span>`).join('')}</div>
-        <div class="help">Tip: for existing affiliates, pick only the documents you need updated (e.g. insurance, licenses, roster). You can request more anytime from their page.</div>
+        <div class="seg" style="margin-bottom:8px"><button data-dm="none" class="on">Nothing for now</button><button data-dm="custom">Only what I pick</button><button data-dm="auto">Everything that applies</button></div>
+        <div class="help" id="im_none_help">They'll just appear in Active Affiliates. Nothing is emailed. Later, use <b>＋ Request docs</b> on any of them when you need something — that's when they get their portal link.</div>
+        <div class="chips hidden" id="im_docs">${D.docsMeta.filter(x => x.key !== 'profile').map(x => `<span class="chip ${['insurance', 'license', 'roster', 'w9'].includes(x.key) ? 'on' : ''}" data-k="${x.key}">${esc(x.label)}</span>`).join('')}</div>
+        
       </div>
       <div class="row" style="margin:6px 0"><input class="in" id="im_q" placeholder="Filter folders…" style="max-width:260px"><button class="link small" id="im_all">Select all</button><button class="link small" id="im_none">Select none</button><span class="spacer"></span><span class="small"><b id="im_n">0</b> selected</span></div>
       <div class="scrollx" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:14px">
@@ -1376,12 +1382,12 @@ const Staff = {
         </tbody></table></div>
       <p class="help">No email yet? That's fine — import now, then add their email from their page when you have it. Hover a folder name to see what's inside.</p>`
       : `<div class="empty" style="padding:30px"><div class="script" style="font-size:40px">All connected</div>Every folder in your Affiliates folder is already in the portal.</div>`}`,
-      foot: F.length ? `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>Import selected</button>` : '' });
+      foot: F.length ? `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-s>Add selected to portal</button>` : '' });
     if (!F.length) return;
-    let dm = 'custom';
-    $$('[data-dm]', m).forEach(b => b.onclick = () => { dm = b.dataset.dm; $$('[data-dm]', m).forEach(x => x.classList.toggle('on', x === b)); $('#im_docs', m).classList.toggle('hidden', dm !== 'custom'); });
+    let dm = 'none';
+    $$('[data-dm]', m).forEach(b => b.onclick = () => { dm = b.dataset.dm; $$('[data-dm]', m).forEach(x => x.classList.toggle('on', x === b)); $('#im_docs', m).classList.toggle('hidden', dm !== 'custom'); $('#im_none_help', m).classList.toggle('hidden', dm !== 'none'); });
     $$('#im_docs .chip', m).forEach(c => c.onclick = () => c.classList.toggle('on'));
-    const cnt = () => { $('#im_n', m).textContent = $$('.im_ck:checked', m).length; $('[data-s]', m).textContent = 'Import selected (' + $$('.im_ck:checked', m).length + ')'; };
+    const cnt = () => { $('#im_n', m).textContent = $$('.im_ck:checked', m).length; $('[data-s]', m).textContent = 'Add selected to portal (' + $$('.im_ck:checked', m).length + ')'; };
     $$('.im_ck', m).forEach(c => c.onchange = cnt);
     $$('tbody tr', m).forEach(tr => $$('input.in, select', tr).forEach(i => i.addEventListener('input', () => { $('.im_ck', tr).checked = true; cnt(); })));
     $('#im_all', m).onclick = () => { $$('tbody tr', m).filter(tr => tr.style.display !== 'none').forEach(tr => $('.im_ck', tr).checked = true); cnt(); };
@@ -1404,13 +1410,13 @@ const Staff = {
       if (!rows.length) return toast('Tick at least one folder.', 'bad');
       if (bad) return toast(bad, 'bad');
       const docs = $$('#im_docs .chip.on', m).map(c => c.dataset.k);
-      if (dm === 'custom' && !docs.length) return toast('Pick at least one document to request.', 'bad');
+      if (dm === 'custom' && !docs.length) return toast('Pick at least one document, or choose "Nothing for now".', 'bad');
       const send = $('#im_send', m).checked;
-      if (!await confirmBox('Import affiliates?', `Add <b>${rows.length}</b> affiliate${rows.length > 1 ? 's' : ''} to the portal${send ? ' and email the ones with an email address their portal link' : ''}?`, 'Import')) return;
+      if (!await confirmBox('Add to portal?', `Add <b>${rows.length}</b> affiliate${rows.length > 1 ? 's' : ''} to the portal?<br><br>${send ? '✉ The ones with an email will get their portal link now.' : '🔕 <b>Nothing will be emailed.</b> They\'ll just show up in Active Affiliates.'}`, 'Add to portal')) return;
       try {
         const res = await api('importFolders', { rows, docsMode: dm, docs, feeIncluded: $('#im_fee', m).value === 'Y', sendInvite: send }, { text: `Importing ${rows.length} affiliate(s)…` });
         m.remove();
-        toast(`Imported ${res.added}${res.invited ? ' · ' + res.invited + ' invited' : ''}`, 'ok');
+        toast(`Added ${res.added} to the portal${res.invited ? ' · ' + res.invited + ' emailed' : ' · nothing sent'}`, 'ok');
         if (res.skipped.length) modal({ title: 'Some were skipped', body: `<ul>${res.skipped.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` });
         this._scan = null; this.view = 'active'; this.load(true);
       } catch (e) { toast(e.message, 'bad'); }
@@ -1556,7 +1562,7 @@ const Staff = {
 
   /* ---------------- FOLLOW UP (one, some, or all) ---------------- */
   followUpModal(preselect) {
-    const list = this.data.affiliates.filter(a => a.status !== 'Complete' && a.missing > 0 && a.email && (this.showTests || !a.isTest || (preselect && preselect.includes(a.id))))
+    const list = this.data.affiliates.filter(a => a.status !== 'Complete' && a.missing > 0 && a.email && (a.invitedAt || (preselect && preselect.includes(a.id))) && (this.showTests || !a.isTest || (preselect && preselect.includes(a.id))))
       .sort((x, y) => String(x.lastFollowUpAt || x.invitedAt || '').localeCompare(String(y.lastFollowUpAt || y.invitedAt || '')));
     const auto = this.data.settings.autoFollowDays;
     const m = modal({ size: 'mid', kicker: 'Follow up', title: 'Send missing-document reminders', body: list.length ? `
