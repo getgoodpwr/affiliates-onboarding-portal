@@ -104,6 +104,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--rose);width:17px;heigh
 .modal-h h2{font-size:26px}
 .x{margin-left:auto;background:var(--blush);border:0;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;flex:none}
 .modal-f{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+#topbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:2000;pointer-events:none;opacity:0;transition:opacity .2s}
+#topbar.on{opacity:1}
+#topbar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,transparent,var(--rose),var(--gold),transparent);animation:tb 1s ease-in-out infinite}
+@keyframes tb{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 #loader{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(251,246,242,.6);backdrop-filter:blur(2px)}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--blush2);border-top-color:var(--rose);animation:sp 0.9s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -273,6 +277,7 @@ table.tb tr.r:hover td{background:#fff7f3}
 <body>
 <div id="app"></div>
 <div id="toasts"></div>
+<div id="topbar"><i></i></div>
 <div id="loader" class="hidden"><div><div class="spin" style="margin:auto"></div><div class="loadtxt" id="loadtxt">Loading…</div></div></div>
 <script>
 /* ================================================================
@@ -312,11 +317,15 @@ function toast(msg, kind) {
   $('#toasts').appendChild(t);
   setTimeout(() => t.remove(), kind === 'bad' ? 6500 : 3800);
 }
-let loadN = 0;
+let loadN = 0, loadT = null;
 function loading(on, txt) {
   loadN = Math.max(0, loadN + (on ? 1 : -1));
-  $('#loader').classList.toggle('hidden', loadN === 0);
-  if (on) $('#loadtxt').textContent = txt || 'Working on it…';
+  $('#topbar').classList.toggle('on', loadN > 0);
+  if (on) {
+    $('#loadtxt').textContent = txt || 'Working on it…';
+    if (!loadT) loadT = setTimeout(() => { if (loadN > 0) $('#loader').classList.remove('hidden'); }, 650);
+  }
+  if (loadN === 0) { clearTimeout(loadT); loadT = null; $('#loader').classList.add('hidden'); }
 }
 async function api(action, data, opts) {
   opts = opts || {};
@@ -906,8 +915,12 @@ const CS = {
 const Staff = {
   session: localStorage.getItem('gp_aff_session') || '',
   data: null, view: 'dash', showTests: false, filt: { q: '', status: '', type: '' },
-  init() { if (!this.session) return this.loginView(); this.load(); },
-  logout(expired) { localStorage.removeItem('gp_aff_session'); this.session = ''; if (expired) toast('Please sign in again.', 'bad'); this.loginView(); },
+  init() {
+    if (!this.session) return this.loginView();
+    try { const c = JSON.parse(localStorage.getItem('gp_aff_dash') || 'null'); if (c && c.me) { this.data = c; this.shell(); this.load(true); return; } } catch (e) {}
+    this.load();
+  },
+  logout(expired) { localStorage.removeItem('gp_aff_session'); localStorage.removeItem('gp_aff_dash'); this.session = ''; if (expired) toast('Please sign in again.', 'bad'); this.loginView(); },
   loginView() {
     $('#app').innerHTML = `<div class="login"><div class="card">
       <div class="brush" style="margin-bottom:8px"><div><span class="brand-a">Affiliate</span><span class="brand-b">Portal</span><div class="swash"></div></div></div>
@@ -922,7 +935,13 @@ const Staff = {
     $('#lg_back').onclick = () => { $('#lg2').classList.add('hidden'); $('#lg1').classList.remove('hidden'); };
   },
   async load(quiet) {
-    try { this.data = await api('dash', {}, { quiet: !!quiet, text: 'Loading your dashboard…' }); this.shell(); }
+    try {
+      const d = await api('dash', { here: location.origin + location.pathname }, { quiet: !!quiet, text: 'Loading your dashboard…' });
+      this.data = d; this.loadedAt = Date.now();
+      try { localStorage.setItem('gp_aff_dash', JSON.stringify(d)); } catch (e) {}
+      if (quiet && document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $('#view') && $('#view').contains(document.activeElement)) return;
+      this.shell();
+    }
     catch (e) { if (this.session) toast(e.message, 'bad'); }
   },
   affs() { return this.data.affiliates.filter(a => this.showTests || !a.isTest); },
@@ -944,7 +963,7 @@ const Staff = {
         <button class="btn soft sm" id="t_fu">✉ Follow up${missingCount ? ` (${missingCount})` : ''}</button>
         <button class="btn rose sm" id="t_add">+ Add affiliate</button></div>
         <div id="view"></div></main></div>`;
-    $$('.nav').forEach(n => n.onclick = () => { this.view = n.dataset.v; this.shell(); this.load(true); });
+    $$('.nav').forEach(n => n.onclick = () => { this.view = n.dataset.v; this.shell(); if (Date.now() - (this.loadedAt || 0) > 30000) this.load(true); });
     $('#logout').onclick = () => this.logout();
     $('#t_add').onclick = () => this.affForm();
     $('#t_fu').onclick = () => this.followUpModal();
@@ -1084,11 +1103,14 @@ const Staff = {
 
   /* ---------------- AFFILIATE DETAIL ---------------- */
   async openAff(id, tab) {
-    let d;
-    try { d = await api('affDetail', { id }, { text: 'Opening…' }); } catch (e) { return toast(e.message, 'bad'); }
-    this.cur = d;
-    const m = modal({ size: 'wide', kicker: esc(d.type), title: `${esc(d.company)} ${d.isTest ? '<span class="tag test">TEST</span>' : ''}`, body: '<div id="dd"></div>', onClose: () => this.load(true) });
+    const a = this.aff(id) || {};
+    const m = modal({ size: 'wide', kicker: esc(a.type || ''), title: `${esc(a.company || '')} ${a.isTest ? '<span class="tag test">TEST</span>' : ''}`,
+      body: '<div id="dd"><div class="row" style="padding:30px;justify-content:center"><div class="spin" style="width:28px;height:28px;border-width:3px"></div><span class="muted">Loading details…</span></div></div>', onClose: () => this.load(true) });
     this.curModal = m;
+    let d;
+    try { d = await api('affDetail', { id }, { quiet: true }); } catch (e) { m.remove(); return toast(e.message, 'bad'); }
+    if (!document.body.contains(m)) return;
+    this.cur = d;
     this.drawAff(tab || 'check');
   },
   async refreshAff(tab) {
@@ -1326,18 +1348,21 @@ const Staff = {
         ${(sc.hidden || []).length ? `<details style="margin-top:14px"><summary class="small muted" style="cursor:pointer">${sc.hidden.length} folder${sc.hidden.length === 1 ? '' : 's'} hidden (not affiliates)</summary>
           <div class="list" style="margin-top:8px">${sc.hidden.map(h => `<div class="li" style="cursor:default"><div style="flex:1">📁 <a href="${esc(h.url)}" target="_blank">${esc(h.name)}</a> ${h.auto ? '<span class="tiny muted">— hidden automatically (GOODPWR folder starting with a number or _)</span>' : ''}</div>${h.auto ? '' : `<button class="btn xs ghost" data-unhide="${esc(h.folderId)}" data-nm="${esc(h.name)}">Unhide</button>`}</div>`).join('')}</div></details>` : ''}</div>`;
       $$('[data-con]').forEach(b => b.onclick = () => this.importModal([b.dataset.con]));
-      const hide = async (id, nm, on) => { try { await api('hideFolder', { folderId: id, name: nm, hide: on }, { text: on ? 'Hiding…' : 'Un-hiding…' }); this._scan = null; drawUnc(); scan(); } catch (e) { toast(e.message, 'bad'); } };
+      const hide = async (id, nm, on) => {
+        if (on && this._scan) { const f = this._scan.folders.find(x => x.folderId === id); this._scan.folders = this._scan.folders.filter(x => x.folderId !== id); if (f) (this._scan.hidden = this._scan.hidden || []).push({ folderId: id, name: nm, url: f.url }); drawUnc(); }
+        try { await api('hideFolder', { folderId: id, name: nm, hide: on }, { quiet: true }); if (!on) { this._scan = null; this._fresh = true; drawUnc(); scan(); } } catch (e) { toast(e.message, 'bad'); }
+      };
       $$('[data-hide]').forEach(b => b.onclick = () => hide(b.dataset.hide, b.dataset.nm, true));
       $$('[data-unhide]').forEach(b => b.onclick = () => hide(b.dataset.unhide, b.dataset.nm, false));
       if ($('#conall')) $('#conall').onclick = () => this.importModal(F.map(x => x.folderId));
-      $('#rescan').onclick = () => { this._scan = null; drawUnc(); scan(); };
+      $('#rescan').onclick = () => { this._scan = null; this._fresh = true; drawUnc(); scan(); };
     };
     const scan = async () => {
-      try { this._scan = await api('scanFolders', {}, { quiet: true }); } catch (e) { this._scan = { error: e.message, folders: [], stats: {} }; }
+      try { this._scan = await api('scanFolders', { fresh: !!this._fresh }, { quiet: true }); this._fresh = false; } catch (e) { this._scan = { error: e.message, folders: [], stats: {} }; }
       if (this.view === 'active' && $('#unc')) { drawUnc(); draw(); }
     };
     draw(); drawUnc();
-    if (!this._scan || Date.now() - (this._scanAt || 0) > 60000) { this._scanAt = Date.now(); scan(); }
+    if (!this._scan || Date.now() - (this._scanAt || 0) > 300000) { this._scanAt = Date.now(); scan(); }
     $('#aq').oninput = e => { f.q = e.target.value; draw(); };
     $('#at').onchange = e => { f.type = e.target.value; draw(); };
     $('#am').onchange = e => { f.mk = e.target.value; draw(); };
@@ -1418,7 +1443,7 @@ const Staff = {
         m.remove();
         toast(`Added ${res.added} to the portal${res.invited ? ' · ' + res.invited + ' emailed' : ' · nothing sent'}`, 'ok');
         if (res.skipped.length) modal({ title: 'Some were skipped', body: `<ul>${res.skipped.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` });
-        this._scan = null; this.view = 'active'; this.load(true);
+        this._scan = null; this._fresh = true; this._scanAt = 0; this.view = 'active'; this.load(true);
       } catch (e) { toast(e.message, 'bad'); }
     };
   },
