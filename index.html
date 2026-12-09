@@ -777,7 +777,7 @@ const Portal = {
         ${Object.keys(this.d.options).map(k => `<label class="opt"><input type="radio" name="v_option" value="${k}"><div><b>${esc(this.d.options[k])}</b></div></label>`).join('')}
         <label class="f" style="margin-top:12px">Exhibit B — GOODPWR services you plan to use <span class="muted">(optional)</span></label>
         <div class="chips" id="v_services">${this.d.services.map(s => `<span class="chip" data-s="${esc(s)}">${esc(s)}</span>`).join('')}</div>`;
-    } else if (x.key === 'battery' || x.key === 'cobrand') {
+    } else if (x.key === 'battery' || x.key === 'cobrand' || x.key === 'sunrun_bg') {
       fields = `<div class="sec-t"><span class="n">1</span> Fill in</div>
         <div class="fld"><label class="f">Company <span class="req">*</span></label><input class="in" id="v_company" value="${esc(legal)}"></div>`;
     } else if (x.key === 'w9') {
@@ -1406,7 +1406,7 @@ const Staff = {
         <button class="btn sm soft" data-a="fu" ${d.missingList.length ? '' : 'disabled'}>✉ Follow up (${d.missingList.length} missing)</button>
         <button class="btn sm ghost" data-a="invite">${d.invitedAt ? '↻ Resend invite' : '✉ Send invite'}</button><button class="btn sm ghost" data-a="req">＋ Request documents</button><button class="btn sm ghost" data-a="other">📄 Send other document</button>
         <button class="btn sm ghost" data-a="edit">✎ Edit</button>${anySubmitted ? '<button class="btn sm ok" data-a="appall">✓ Approve all submitted</button>' : ''}
-        ${d.isTest ? '<button class="btn sm bad" data-a="del">🗑 Delete test</button>' : ''}</div>
+        ${d.isTest ? '<button class="btn sm bad" data-a="del">🗑 Delete test</button>' : `<button class="btn sm ghost" data-a="move">${this.isActive(d) ? '→ Move to Onboarding' : '→ Move to Active'}</button>`}</div>
       <div class="stats">
         <div class="stat"><div class="v">${fmtD(d.createdAt)}</div><div class="l">Added by ${esc((d.createdBy || '').split('@')[0])}</div></div>
         <div class="stat"><div class="v">${d.firstOpenedAt ? fmtD(d.firstOpenedAt) : 'Not yet'}</div><div class="l">First opened${d.invitedAt && d.firstOpenedAt ? ' · ' + dur(ms(d.invitedAt, d.firstOpenedAt)) + ' after invite' : ''}</div></div>
@@ -1428,6 +1428,7 @@ const Staff = {
     if (a === 'other') this.pickDocModal(d.id);
     if (a === 'edit') this.affForm(d);
     if (a === 'appall') { try { const r = await api('approveAll', { id: d.id }, { text: 'Approving…' }); toast(r.approved + ' approved', 'ok'); this.refreshAff(); } catch (e) { toast(e.message, 'bad'); } }
+    if (a === 'move') { const to = this.isActive(d) ? 'onboarding' : 'active'; try { await api('affMove', { id: d.id, to }, { text: 'Moving…' }); toast(`Moved to ${to === 'onboarding' ? 'Onboarding' : 'Active Affiliates'} — nothing was emailed`, 'ok'); this.refreshAff(); this.load(true); } catch (e) { toast(e.message, 'bad'); } }
     if (a === 'del') { if (await confirmBox('Delete this test?', 'This removes the test affiliate, its rows and its test Drive folder.', 'Delete', 'bad')) { try { await api('affDelete', { id: d.id }, { text: 'Deleting…' }); this.curModal.close(); toast('Test deleted', 'ok'); } catch (e) { toast(e.message, 'bad'); } } }
   },
   tabCheck() {
@@ -1609,10 +1610,11 @@ const Staff = {
           <td class="small">${fmtD(a.completedAt || a.createdAt)}</td>
           <td class="small">${s ? `<a href="https://drive.google.com/drive/folders/${esc(a.folderId)}" target="_blank" onclick="event.stopPropagation()">📁 ${s.files} file${s.files === 1 ? '' : 's'}</a><div class="tiny muted">updated ${fmtD(s.updated)}</div>` : `<a href="https://drive.google.com/drive/folders/${esc(a.folderId)}" target="_blank" onclick="event.stopPropagation()">📁 Open</a>`}</td>
           <td>${flags.join(' ') || '<span class="pill p-ok">All good</span>'}</td>
-          <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn xs soft" data-rq="${a.id}" title="Ask for updated documents">＋ Request docs</button>${a.missing && a.email ? `<button class="btn xs ghost" data-fu="${a.id}">✉ Follow up</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>`
+          <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn xs soft" data-rq="${a.id}" title="Ask for updated documents">＋ Request docs</button><button class="btn xs ghost" data-mv="${a.id}" title="Move to Onboarding — nothing is emailed">→ Onboarding</button>${a.missing && a.email ? `<button class="btn xs ghost" data-fu="${a.id}">✉ Follow up</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>`
         : `<div class="card empty" style="padding:30px">${this.affs().some(a => this.isActive(a)) ? 'No one matches these filters.' : 'No active affiliates in the portal yet. Add the folders below to bring them in.'}</div>`;
       $$('#atbl tr.r').forEach(r => r.onclick = e => { if (e.target.closest('button')) return; this.openAff(r.dataset.id); });
       $$('#atbl [data-fu]').forEach(b => b.onclick = e => { e.stopPropagation(); this.followUpModal([b.dataset.fu]); });
+      $$('#atbl [data-mv]').forEach(b => b.onclick = async e => { e.stopPropagation(); try { await api('affMove', { id: b.dataset.mv, to: 'onboarding' }, { text: 'Moving…' }); toast('Moved to Onboarding — nothing was emailed', 'ok'); this.load(true); } catch (er) { toast(er.message, 'bad'); } });
       $$('#atbl [data-rq]').forEach(b => b.onclick = async e => { e.stopPropagation(); await this.openAff(b.dataset.rq); if (this.cur) this.requestModal(); });
     };
     const drawUnc = () => {
