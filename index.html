@@ -1438,7 +1438,7 @@ const Staff = {
       const m = this.metaOf(k), doc = d.docs[k] || { status: 'Not Started', files: [], data: {} };
       const sig = d.signatures.filter(s => s.docKey === k).slice(-1)[0];
       const files = (doc.files || []).map(f => f.hidden ? `<span class="small muted">🔒 ${esc(f.name)} (finance only)</span>` : `<a href="https://drive.google.com/file/d/${esc(f.id)}/view" target="_blank">📄 ${esc(f.name)}</a>${f.expiresOn ? ` <span class="pill ${new Date(f.expiresOn) < Date.now() ? 'p-bad' : 'p-gray'}">expires ${esc(f.expiresOn)}</span>` : ''}${f.slot === 'signed' ? ' <span class="pill p-ok">signed PDF + certificate</span>' : ''}`).join('<br>');
-      const timing = [doc.submittedAt ? `${m.kind === 'sign' ? 'signed' : 'submitted'} ${fmtDT(doc.submittedAt)}${doc.requestedAt ? ' (' + dur(ms(doc.requestedAt, doc.submittedAt)) + ' after request)' : ''}` : '',
+      const timing = [doc.submittedAt ? `${m.kind === 'sign' && doc.status !== 'Submitted' ? 'signed' : 'uploaded'} ${fmtDT(doc.submittedAt)}${doc.requestedAt ? ' (' + dur(ms(doc.requestedAt, doc.submittedAt)) + ' after request)' : ''}` : '',
         doc.reviewedAt && ['Approved', 'Completed', 'Rejected', 'Need More Info'].includes(doc.status) ? `${doc.status === 'Completed' ? 'completed' : 'reviewed'} ${fmtDT(doc.reviewedAt)}${doc.submittedAt ? ' (' + dur(ms(doc.submittedAt, doc.reviewedAt)) + ' later)' : ''} by ${esc(doc.reviewedBy || '')}` : ''].filter(Boolean).join(' · ');
       let extra = '';
       if (k === 'ach' && doc.data && doc.data.values) {
@@ -1453,7 +1453,8 @@ const Staff = {
         extra = `<div class="small muted" style="margin-top:6px">${m.needsSign ? '✍ Affiliate signs' : '✓ Affiliate confirms (no signature)'}${m.cs ? ' · GOODPWR countersigns' : ''}${m.sourceFileId ? ` · <a href="https://drive.google.com/file/d/${esc(m.sourceFileId)}/view" target="_blank">original file</a>` : ''}</div>${rowsF ? `<table style="margin-top:6px">${rowsF}</table>` : ''}`;
       }
       if (k === 'il_reg' && doc.data && doc.data.confirmed) extra = `<div class="small" style="margin-top:6px">✓ Affiliate confirmed registration ${fmtDT(doc.data.confirmedAt)}</div>`;
-      const canReview = m.kind !== 'sign' && m.kind !== 'custom' && ['Submitted', 'Approved', 'Rejected', 'Need More Info'].includes(doc.status);
+      const legacyUp = m.kind === 'sign' && doc.status === 'Submitted';   // uploaded before this became a sign document
+      const canReview = m.kind !== 'custom' && (m.kind !== 'sign' || legacyUp) && ['Submitted', 'Approved', 'Rejected', 'Need More Info'].includes(doc.status);
       return `<div class="drow" data-k="${k}"><div class="hd"><span class="t">${esc(m.label)}</span><span class="tiny muted">${esc(m.group)}</span><span class="spacer"></span>${pill(doc.status)}</div>
         ${timing ? `<div class="meta">${timing}</div>` : ''}
         ${doc.note ? `<div class="alert ${['Rejected', 'Need More Info'].includes(doc.status) ? 'bad' : 'info'}" style="margin:8px 0 0;padding:8px 12px">${esc(doc.note)}</div>` : ''}
