@@ -303,6 +303,9 @@ table.tb tr.r:hover td{background:#fff7f3}
 .code{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;background:var(--cream);padding:6px 8px;border-radius:8px}
 .testbar{background:#2f2a4a;color:#fff;text-align:center;padding:8px;font-size:13.5px}
 .pg{container-type:inline-size}
+select.train{width:auto;min-width:118px;padding:4px 8px;font-size:12px;border-radius:999px;font-weight:600}
+select.train.tr-none{color:#9a8a8f}select.train.tr-Scheduled{background:#eef2ff;color:#3f4fa8;border-color:#cdd5fb}
+select.train.tr-InProgress{background:#fff5e0;color:#9a6400;border-color:#f3dca8}select.train.tr-Complete{background:#e7f6ec;color:#23784a;border-color:#bfe5cd}
 </style>
 </head>
 <body>
@@ -1193,7 +1196,7 @@ const Staff = {
   data: null, view: 'dash', showTests: false, filt: { q: '', status: '', type: '' },
   init() {
     if (!this.session) return this.loginView();
-    try { const c = JSON.parse(localStorage.getItem('gp_aff_dash') || 'null'); if (c && c.me) { this.data = c; this.shell(); this.load(true); return; } } catch (e) {}
+    try { const c = JSON.parse(localStorage.getItem('gp_aff_dash') || 'null'); if (c && c.me) { this.split(c); this.data = c; this.shell(); this.load(true); return; } } catch (e) {}
     this.load();
   },
   logout(expired) { localStorage.removeItem('gp_aff_session'); localStorage.removeItem('gp_aff_dash'); this.session = ''; if (expired) toast('Please sign in again.', 'bad'); this.loginView(); },
@@ -1213,23 +1216,24 @@ const Staff = {
   async load(quiet) {
     try {
       const d = await api('dash', { here: location.origin + location.pathname }, { quiet: !!quiet, text: 'Loading your dashboard…' });
-      this.data = d; this.loadedAt = Date.now();
+      this.split(d); this.data = d; this.loadedAt = Date.now();
       try { localStorage.setItem('gp_aff_dash', JSON.stringify(d)); } catch (e) {}
       if (quiet && document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $('#view') && $('#view').contains(document.activeElement)) return;
       this.shell();
     }
     catch (e) { if (this.session) toast(e.message, 'bad'); }
   },
+  split(d) { if (d.offboarded) return; d.offboarded = d.affiliates.filter(a => a.offboardedAt); d.affiliates = d.affiliates.filter(a => !a.offboardedAt); },
   affs() { return this.data.affiliates.filter(a => this.showTests || !a.isTest); },
   isActive(a) { return a.source === 'existing' || a.status === 'Complete' || a.status === 'Active' || !!a.completedAt; },
   onboarding() { return this.affs().filter(a => !this.isActive(a)); },
-  aff(id) { return this.data.affiliates.find(a => a.id === id); },
+  aff(id) { return this.data.affiliates.concat(this.data.offboarded || []).find(a => a.id === id); },
   docOpts(extraKeys) { return this.data.docsMeta.filter(x => x.key !== 'profile').concat((extraKeys || []).map(k => this.metaOf(k))).map(x => ({ value: x.key, label: x.label + (x.optional ? ' (optional)' : ''), group: x.group })); },
   metaOf(k) { return this.data.docsMeta.find(d => d.key === k) || (this.data.custom || {})[k] || { key: k, label: k, group: '', kind: 'upload', slots: [] }; },
   label(k) { return this.metaOf(k).label; },
   shell() {
-    const navs = [['dash', '◐', 'Dashboard'], ['affs', '✿', 'Onboarding'], ['active', '❀', 'Active Affiliates'], ['docs', '📄', 'Other Documents'], ['time', '◷', 'Timeline'], ['set', '⚙', 'Settings']];
-    const titles = { dash: ['Dashboard', 'overview'], affs: ['Onboarding', 'in progress'], active: ['Active Affiliates', 'partners'], docs: ['Other Documents', 'library'], time: ['Timeline', 'journey'], set: ['Settings', 'setup'] };
+    const navs = [['dash', '◐', 'Dashboard'], ['affs', '✿', 'Onboarding'], ['active', '❀', 'Active Affiliates'], ['off', '⊘', 'Offboarded'], ['docs', '📄', 'Other Documents'], ['time', '◷', 'Timeline'], ['set', '⚙', 'Settings']];
+    const titles = { dash: ['Dashboard', 'overview'], affs: ['Onboarding', 'in progress'], active: ['Active Affiliates', 'partners'], off: ['Offboarded', 'archive'], docs: ['Other Documents', 'library'], time: ['Timeline', 'journey'], set: ['Settings', 'setup'] };
     const missingCount = this.data.affiliates.filter(a => !a.isTest && a.email && a.invitedAt && a.status !== 'Complete' && a.missing > 0).length;
     $('#app').innerHTML = `<div class="shell">
       <aside class="side"><div class="brand brush"><div><span class="brand-a">Affiliate</span><span class="brand-b">Portal</span></div></div>
@@ -1245,7 +1249,7 @@ const Staff = {
     $('#t_add').onclick = () => this.affForm();
     $('#t_fu').onclick = () => this.followUpModal();
     $('#t_test').onclick = () => this.testModal();
-    ({ dash: () => this.dashView(), affs: () => this.affsView(), active: () => this.activeView(), docs: () => this.docsView(), time: () => this.timeView(), set: () => this.setView() })[this.view]();
+    ({ dash: () => this.dashView(), affs: () => this.affsView(), active: () => this.activeView(), off: () => this.offView(), docs: () => this.docsView(), time: () => this.timeView(), set: () => this.setView() })[this.view]();
   },
 
   /* ---------------- metrics ---------------- */
@@ -1347,17 +1351,18 @@ const Staff = {
         && (!f.status || (f.status === 'us' ? this.waitingOnUs(a) : a.status === f.status)) && (!f.type || a.type === f.type))
         .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)));
       this._list = list;
-      $('#tbl').innerHTML = list.length ? `<div class="scrollx"><table class="tb"><thead><tr><th>Company</th><th>Type</th><th>Markets</th><th>Progress</th><th>Status</th><th>Added</th><th>In process</th><th>Last activity</th><th></th></tr></thead><tbody>
+      $('#tbl').innerHTML = list.length ? `<div class="scrollx"><table class="tb"><thead><tr><th>Company</th><th>Type</th><th>Markets</th><th>Progress</th><th>Status</th><th>Training</th><th>Added</th><th>In process</th><th>Last activity</th><th></th></tr></thead><tbody>
         ${list.map(a => { const dn = this.doneCount(a), tot = a.requested.length; return `<tr class="r" data-id="${a.id}">
           <td><b>${esc(a.company)}</b> ${a.isTest ? '<span class="tag test">TEST</span>' : ''}${!a.feeIncluded ? ' <span class="tag fee" title="Implementation fee not included">FEE WAIVED</span>' : ''}<div class="tiny muted">${esc(a.contactName || '')} · ${a.email ? esc(a.email) : '<span style="color:var(--warn)">no email yet</span>'}${a.folderLinked ? ' · 📁 existing folder' : ''}</div></td>
           <td class="small">${esc(a.type)}</td><td><div class="chips">${a.markets.slice(0, 5).map(m => `<span class="chip static">${m}</span>`).join('')}${a.markets.length > 5 ? `<span class="tiny muted">+${a.markets.length - 5}</span>` : ''}</div></td>
           <td><div class="mini"><i style="width:${dn / tot * 100}%"></i></div><div class="tiny muted">${dn}/${tot}${a.missing ? ' · ' + a.missing + ' missing' : ''}</div></td>
           <td>${pill(a.status)}${this.waitingOnUs(a) && a.status !== 'Complete' ? '<div class="tiny" style="color:var(--warn);margin-top:3px">waiting on us</div>' : ''}</td>
-          <td class="small">${fmtD(a.createdAt)}</td><td class="small">${daysF(ms(a.createdAt, a.completedAt))}</td><td class="small muted">${ago(a.lastActivity)}</td>
+          <td>${this.trainSel(a, 'sm')}</td><td class="small">${fmtD(a.createdAt)}</td><td class="small">${daysF(ms(a.createdAt, a.completedAt))}</td><td class="small muted">${ago(a.lastActivity)}</td>
           <td>${a.status !== 'Complete' && a.missing && a.email ? `<button class="btn xs soft" data-fu="${a.id}" title="Email a reminder of missing documents">✉ Follow up</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`
         : `<div class="card empty" style="padding:40px"><div class="script" style="font-size:40px">Nothing here yet</div><p>Nobody is onboarding right now. New affiliates show up here until every document is done, then they move to <b>Active Affiliates</b>.</p><div class="row" style="justify-content:center"><button class="btn rose" id="emptyimp">📁 Add Drive folders to portal</button><button class="btn soft" id="emptyadd">+ Add affiliate</button></div></div>`;
       $$('tr.r').forEach(r => r.onclick = e => { if (e.target.dataset.fu) return; this.openAff(r.dataset.id); });
       $$('[data-fu]').forEach(b => b.onclick = e => { e.stopPropagation(); this.followUpModal([b.dataset.fu]); });
+      this.wireTrain($('#tbl'));
       if ($('#emptyadd')) $('#emptyadd').onclick = () => this.affForm();
       if ($('#emptyimp')) $('#emptyimp').onclick = () => this.importModal();
     };
@@ -1368,8 +1373,8 @@ const Staff = {
     $('#ft').onchange = e => { f.type = e.target.value; draw(); };
     $('#st').onchange = e => { this.showTests = e.target.checked; draw(); };
     $('#csv').onclick = () => {
-      const head = ['Company', 'Contact', 'Email', 'Type', 'Markets', 'Status', 'Done', 'Requested', 'Missing', 'Implementation Fee', 'Added', 'Invited', 'First opened', 'Completed', 'Days in process', 'Follow-ups', 'Last follow-up'];
-      const rows = this._list.map(a => [a.company, a.contactName, a.email, a.type, a.markets.join(' '), a.status, this.doneCount(a), a.requested.length, a.missing, a.feeIncluded ? 'Included' : 'Not included', a.createdAt, a.invitedAt, a.firstOpenedAt, a.completedAt, (ms(a.createdAt, a.completedAt) / DAY).toFixed(1), a.followUpCount, a.lastFollowUpAt]);
+      const head = ['Company', 'Contact', 'Email', 'Type', 'Markets', 'Status', 'Done', 'Requested', 'Missing', 'Implementation Fee', 'Training', 'Added', 'Invited', 'First opened', 'Completed', 'Days in process', 'Follow-ups', 'Last follow-up'];
+      const rows = this._list.map(a => [a.company, a.contactName, a.email, a.type, a.markets.join(' '), a.status, this.doneCount(a), a.requested.length, a.missing, a.feeIncluded ? 'Included' : 'Not included', a.training || '', a.createdAt, a.invitedAt, a.firstOpenedAt, a.completedAt, (ms(a.createdAt, a.completedAt) / DAY).toFixed(1), a.followUpCount, a.lastFollowUpAt]);
       this.download('affiliates.csv', [head].concat(rows));
     };
   },
@@ -1397,16 +1402,17 @@ const Staff = {
     const d = this.cur; this.curTab = tab;
     const dn = d.requested.filter(k => d.docs[k] && ['Submitted', 'Awaiting Countersign', 'Completed', 'Approved'].includes(d.docs[k].status)).length;
     const anySubmitted = d.requested.some(k => d.docs[k] && d.docs[k].status === 'Submitted');
-    $('#dd').innerHTML = `${d.email ? '' : '<div class="alert warn"><b>No email yet.</b> Click <b>✎ Edit</b> to add their email so you can send their portal link and reminders.</div>'}
+    $('#dd').innerHTML = `${d.offboardedAt ? `<div class="alert bad"><b>Offboarded</b> ${fmtD(d.offboardedAt)} by ${esc(String(d.offboardedBy || '').split('@')[0])}${d.offboardReason ? ' — ' + esc(d.offboardReason) : ''}. Their folder is in the Offboarded folder and their portal link is turned off. <button class="btn xs soft" data-a="restore">↺ Restore</button></div>` : ''}${d.email ? '' : '<div class="alert warn"><b>No email yet.</b> Click <b>✎ Edit</b> to add their email so you can send their portal link and reminders.</div>'}
       <div class="row">${pill(d.status)} <div class="chips">${d.markets.map(m => `<span class="chip static">${m}</span>`).join('')}</div>
-        <span class="tag fee">${d.feeIncluded ? 'Implementation fee: included' : 'Implementation fee: NOT included (hidden from affiliate)'}</span></div>
+        <span class="tag fee">${d.feeIncluded ? 'Implementation fee: included' : 'Implementation fee: NOT included (hidden from affiliate)'}</span>
+        <span class="spacer"></span><label class="small muted" style="display:flex;align-items:center;gap:6px">Training ${this.trainSel(d, 'sm')}</label></div>
       <div class="row" style="margin-top:12px">
         <button class="btn sm soft" data-a="copy">⧉ Copy portal link</button><a class="btn sm ghost" href="${esc(d.link)}" target="_blank">↗ Open portal</a>
         <a class="btn sm ghost" href="https://drive.google.com/drive/folders/${esc(d.folderId)}" target="_blank">📁 Drive folder</a>
         <button class="btn sm soft" data-a="fu" ${d.missingList.length ? '' : 'disabled'}>✉ Follow up (${d.missingList.length} missing)</button>
         <button class="btn sm ghost" data-a="invite">${d.invitedAt ? '↻ Resend invite' : '✉ Send invite'}</button><button class="btn sm ghost" data-a="req">＋ Request documents</button><button class="btn sm ghost" data-a="other">📄 Send other document</button>
         <button class="btn sm ghost" data-a="edit">✎ Edit</button>${anySubmitted ? '<button class="btn sm ok" data-a="appall">✓ Approve all submitted</button>' : ''}
-        ${d.isTest ? '<button class="btn sm bad" data-a="del">🗑 Delete test</button>' : `<button class="btn sm ghost" data-a="move">${this.isActive(d) ? '→ Move to Onboarding' : '→ Move to Active'}</button>`}</div>
+        ${d.isTest ? '<button class="btn sm bad" data-a="del">🗑 Delete test</button>' : (d.offboardedAt ? '' : `<button class="btn sm ghost" data-a="move">${this.isActive(d) ? '→ Move to Onboarding' : '→ Move to Active'}</button><button class="btn sm bad" data-a="offboard">⊘ Offboard</button>`)}</div>
       <div class="stats">
         <div class="stat"><div class="v">${fmtD(d.createdAt)}</div><div class="l">Added by ${esc((d.createdBy || '').split('@')[0])}</div></div>
         <div class="stat"><div class="v">${d.firstOpenedAt ? fmtD(d.firstOpenedAt) : 'Not yet'}</div><div class="l">First opened${d.invitedAt && d.firstOpenedAt ? ' · ' + dur(ms(d.invitedAt, d.firstOpenedAt)) + ' after invite' : ''}</div></div>
@@ -1417,6 +1423,7 @@ const Staff = {
       <div id="tabb"></div>`;
     $$('#dd [data-t]').forEach(b => b.onclick = () => this.drawAff(b.dataset.t));
     $$('#dd [data-a]').forEach(b => b.onclick = () => this.affAction(b.dataset.a));
+    this.wireTrain($('#dd'));
     ({ check: () => this.tabCheck(), tl: () => this.tabTimeline(), roster: () => this.tabRoster(), info: () => this.tabInfo() })[tab]();
   },
   async affAction(a) {
@@ -1428,6 +1435,8 @@ const Staff = {
     if (a === 'other') this.pickDocModal(d.id);
     if (a === 'edit') this.affForm(d);
     if (a === 'appall') { try { const r = await api('approveAll', { id: d.id }, { text: 'Approving…' }); toast(r.approved + ' approved', 'ok'); this.refreshAff(); } catch (e) { toast(e.message, 'bad'); } }
+    if (a === 'offboard') return this.offboard(d.id);
+    if (a === 'restore') return this.restore(d.id);
     if (a === 'move') { const to = this.isActive(d) ? 'onboarding' : 'active'; try { await api('affMove', { id: d.id, to }, { text: 'Moving…' }); toast(`Moved to ${to === 'onboarding' ? 'Onboarding' : 'Active Affiliates'} — nothing was emailed`, 'ok'); this.refreshAff(); this.load(true); } catch (e) { toast(e.message, 'bad'); } }
     if (a === 'del') { if (await confirmBox('Delete this test?', 'This removes the test affiliate, its rows and its test Drive folder.', 'Delete', 'bad')) { try { await api('affDelete', { id: d.id }, { text: 'Deleting…' }); this.curModal.close(); toast('Test deleted', 'ok'); } catch (e) { toast(e.message, 'bad'); } } }
   },
@@ -1580,6 +1589,47 @@ const Staff = {
 
 
   /* ---------------- ACTIVE AFFILIATES ---------------- */
+  offView() {
+    const list = (this.data.offboarded || []).filter(a => this.showTests || !a.isTest).sort((x, y) => String(y.offboardedAt).localeCompare(String(x.offboardedAt)));
+    $('#view').innerHTML = `<p class="muted small" style="margin:-10px 0 14px">Partners GOODPWR no longer works with. Their Drive folders were moved into the <a href="https://drive.google.com/drive/folders/1uk-q5Dyee-_h6vWGJa6gKrtiOZnls2vc" target="_blank">Offboarded folder</a>, their portal link stops working, and they never get follow-ups. <b>↺ Restore</b> moves the folder back.</p>
+      <input class="in" id="oq" placeholder="Search company…" style="max-width:300px;margin-bottom:8px"><div id="otbl"></div>`;
+    const draw = q => {
+      const l = list.filter(a => !q || [a.company, a.contactName, a.email, a.offboardReason].join(' ').toLowerCase().includes(q));
+      $('#otbl').innerHTML = l.length ? `<div class="scrollx"><table class="tb"><thead><tr><th>Company</th><th>Type</th><th>Offboarded</th><th>By</th><th>Reason</th><th></th></tr></thead><tbody>
+        ${l.map(a => `<tr class="r" data-id="${a.id}"><td><b>${esc(a.company)}</b> ${a.isTest ? '<span class="tag test">TEST</span>' : ''}<div class="tiny muted">${esc(a.contactName || '')}${a.email ? ' · ' + esc(a.email) : ''}</div></td>
+          <td class="small">${esc(a.type)}</td><td class="small">${fmtD(a.offboardedAt)}</td><td class="small">${esc(String(a.offboardedBy || '').split('@')[0])}</td><td class="small">${esc(a.offboardReason || '—')}</td>
+          <td style="white-space:nowrap"><a class="btn xs ghost" href="https://drive.google.com/drive/folders/${esc(a.folderId)}" target="_blank" data-x>📁 Folder</a> <button class="btn xs soft" data-rs="${a.id}">↺ Restore</button></td></tr>`).join('')}</tbody></table></div>`
+        : `<div class="card empty" style="padding:30px">${list.length ? 'No one matches.' : 'No offboarded partners. Open any affiliate and click <b>⊘ Offboard</b> to move them here.'}</div>`;
+      $$('#otbl tr.r').forEach(r => r.onclick = e => { if (e.target.closest('[data-rs],[data-x]')) return; this.openAff(r.dataset.id); });
+      $$('#otbl [data-rs]').forEach(b => b.onclick = () => this.restore(b.dataset.rs));
+    };
+    draw(''); $('#oq').oninput = e => draw(e.target.value.toLowerCase());
+  },
+  async offboard(id) {
+    const a = this.aff(id) || this.cur;
+    const m = modal({ title: `Offboard ${esc(a.company)}?`, body: `<p>This moves them to <b>Offboarded</b> and moves their Drive folder into the Offboarded folder. Their portal link stops working and follow-ups stop. Nothing is emailed to them. You can restore them anytime.</p>
+      <label class="f">Reason <span class="tiny muted">(optional, team only)</span></label><textarea class="in" id="ob_r" placeholder="e.g. Partnership ended Dec 2026"></textarea>`,
+      foot: `<button class="btn ghost" data-no>Cancel</button><button class="btn bad" data-yes>⊘ Offboard</button>` });
+    $('[data-no]', m).onclick = () => m.remove();
+    $('[data-yes]', m).onclick = async () => {
+      try { await api('affOffboard', { id, reason: $('#ob_r', m).value.trim() }, { text: 'Moving their folder…' }); m.remove(); toast(a.company + ' offboarded — folder moved', 'ok'); if (this.curModal) this.curModal.remove(); this.data.offboarded = null; this.load(true); }
+      catch (e) { toast(e.message, 'bad'); }
+    };
+  },
+  async restore(id) {
+    const a = this.aff(id) || {};
+    if (!await confirmBox('Restore ' + esc(a.company || '') + '?', 'Their Drive folder moves back to the Affiliates folder and their portal link works again. Nothing is emailed.', '↺ Restore')) return;
+    try { await api('affRestore', { id }, { text: 'Moving their folder back…' }); toast('Restored', 'ok'); if (this.curModal && document.body.contains(this.curModal)) this.curModal.remove(); this.load(true); } catch (e) { toast(e.message, 'bad'); }
+  },
+  trainSel(a, cls) {
+    return `<select class="in train ${cls || ''} tr-${(a.training || 'none').replace(' ', '')}" data-tr="${a.id}" title="Training (team only)"><option value="">— Not set</option>${['Scheduled', 'In Progress', 'Complete'].map(v => `<option ${a.training === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+  },
+  wireTrain(root) {
+    $$('[data-tr]', root).forEach(sel => { sel.onclick = e => e.stopPropagation(); sel.onchange = async e => {
+      const v = sel.value, id = sel.dataset.tr; sel.className = sel.className.replace(/tr-\S+/, 'tr-' + (v || 'none').replace(' ', ''));
+      try { await api('affTraining', { id, value: v }, { quiet: true }); const a = this.aff(id); if (a) a.training = v; if (this.cur && this.cur.id === id) this.cur.training = v; toast('Training: ' + (v || 'not set'), 'ok'); } catch (er) { toast(er.message, 'bad'); }
+    }; });
+  },
   activeView() {
     const f = this.afilt = this.afilt || { q: '', type: '', mk: '', flag: '' };
     $('#view').innerHTML = `<p class="muted small" style="margin:-10px 0 14px">Everyone already working with GOODPWR: affiliates added from your Drive folder, plus new ones who finished onboarding. Folders in your Affiliates Drive folder that aren't in the portal yet show at the bottom automatically.</p>
