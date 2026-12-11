@@ -1070,7 +1070,7 @@ const Portal = {
     const yn = (v, f) => `<select class="in" data-f="${f}"><option value=""></option><option ${v === 'Yes' ? 'selected' : ''}>Yes</option><option ${v === 'No' ? 'selected' : ''}>No</option></select>`;
     const draw = () => {
       $('#rbody').innerHTML = rows.map((r, i) => `<tr data-i="${i}">
-        <td><input class="in" data-f="firstName" value="${esc(r.firstName)}"></td><td><input class="in" data-f="lastName" value="${esc(r.lastName)}"></td>
+        <td><input class="in" data-f="firstName" value="${esc(r.firstName)}"></td><td><input class="in" data-f="lastName" value="${esc(r.lastName)}"></td><td><input class="in" data-f="dob" placeholder="mm/dd/yyyy" style="min-width:110px" value="${esc(r.dob)}"></td>
         <td><input class="in" data-f="email" style="min-width:200px" placeholder="name@${esc(dom || 'company.com')}" value="${esc(r.email)}"></td>
         <td><input class="in" data-f="phone" value="${esc(r.phone)}"></td>
         <td><select class="in" data-f="sellingState"><option value=""></option>${mk.map(m => `<option ${r.sellingState === m ? 'selected' : ''}>${m}</option>`).join('')}</select></td>
@@ -1087,17 +1087,17 @@ const Portal = {
     };
     el.innerHTML = `<div class="card" style="margin-top:14px">
       ${dom ? `<div class="alert info">Emails must use your company domain: <b>@${esc(dom)}</b></div>` : `<div class="alert warn">Please complete <b>Company Info</b> first so we know your company email domain.</div>`}
-      <div class="scrollx"><table class="rost"><thead><tr><th>First Name</th><th>Last Name</th><th>Email (company domain)</th><th>Phone Number</th><th>Selling State<br><span class="tiny muted">(sales only)</span></th><th>Sells in CA?</th><th>HIS License #<br><span class="tiny muted">(CA only)</span></th><th>HIS Exp. Date<br><span class="tiny muted">mm/dd/yyyy</span></th><th>ELN</th><th>Sungage</th><th>Maxwell</th><th></th></tr></thead><tbody id="rbody"></tbody></table></div>
+      <div class="scrollx"><table class="rost"><thead><tr><th>First Name</th><th>Last Name</th><th>Date of Birth<br><span class="tiny muted">mm/dd/yyyy</span></th><th>Email (company domain)</th><th>Phone Number</th><th>Selling State<br><span class="tiny muted">(sales only)</span></th><th>Sells in CA?</th><th>HIS License #<br><span class="tiny muted">(CA only)</span></th><th>HIS Exp. Date<br><span class="tiny muted">mm/dd/yyyy</span></th><th>ELN</th><th>Sungage</th><th>Maxwell</th><th></th></tr></thead><tbody id="rbody"></tbody></table></div>
       <div class="row" style="margin-top:12px"><button class="btn soft sm" id="radd">+ Add person</button><button class="btn ghost sm" id="rpaste">📋 Paste from spreadsheet</button><span class="spacer"></span><button class="btn rose big" id="rsave">Save roster</button></div></div>`;
     draw();
     $('#radd').onclick = () => { rows.push({}); draw(); };
     $('#rpaste').onclick = () => {
-      const m = modal({ title: 'Paste from your spreadsheet', body: `<p class="small muted">Copy the rows from your User Roster template (without the header) and paste them here. Columns in this order: First Name, Last Name, Email, Phone, Selling State, Sells in CA?, HIS License #, HIS Exp. Date, ELN, Sungage, Maxwell.</p><textarea class="in" id="pst" style="min-height:180px"></textarea>`,
+      const m = modal({ title: 'Paste from your spreadsheet', body: `<p class="small muted">Copy the rows from your User Roster template (without the header) and paste them here. Columns in this order: First Name, Last Name, Date of Birth, Email, Phone, Selling State, Sells in CA?, HIS License #, HIS Exp. Date, ELN, Sungage, Maxwell.</p><textarea class="in" id="pst" style="min-height:180px"></textarea>`,
         foot: `<button class="btn ghost" data-c>Cancel</button><button class="btn rose" data-o>Add rows</button>` });
       $('[data-c]', m).onclick = () => m.remove();
       $('[data-o]', m).onclick = () => {
-        const f = ['firstName','lastName','email','phone','sellingState','sellsCA','hisLicense','hisExpires','eln','sungage','maxwell'];
-        const add = $('#pst', m).value.split(/\r?\n/).filter(l => l.trim()).map(l => { const c = l.split('\t'); const o = {}; f.forEach((k, i) => o[k] = (c[i] || '').trim()); ['sellsCA','eln','sungage','maxwell'].forEach(k => { const v = o[k].toLowerCase(); o[k] = /^y/.test(v) ? 'Yes' : /^n/.test(v) ? 'No' : ''; }); return o; });
+        const f = ['firstName','lastName','dob','email','phone','sellingState','sellsCA','hisLicense','hisExpires','eln','sungage','maxwell'];
+        const add = $('#pst', m).value.split(/\r?\n/).filter(l => l.trim()).map(l => { const c = l.split('\t'); if (c.length <= 11 && /@/.test(c[2] || '')) c.splice(2, 0, ''); const o = {}; f.forEach((k, i) => o[k] = (c[i] || '').trim()); ['sellsCA','eln','sungage','maxwell'].forEach(k => { const v = o[k].toLowerCase(); o[k] = /^y/.test(v) ? 'Yes' : /^n/.test(v) ? 'No' : ''; }); return o; });
         rows = rows.filter(r => Object.values(r).some(Boolean)).concat(add); if (!rows.length) rows.push({}); draw(); m.remove(); toast(add.length + ' row(s) added', 'ok');
       };
     };
@@ -1510,7 +1510,7 @@ const Staff = {
   },
   tabRoster() {
     const r = this.cur.roster;
-    const cols = [['firstName', 'First Name'], ['lastName', 'Last Name'], ['email', 'Email'], ['phone', 'Phone Number'], ['sellingState', 'Selling State'], ['sellsCA', 'Sells in CA?'], ['hisLicense', 'HIS License #'], ['hisExpires', 'HIS Exp. Date'], ['eln', 'ELN'], ['sungage', 'Sungage'], ['maxwell', 'Maxwell']];
+    const cols = [['firstName', 'First Name'], ['lastName', 'Last Name'], ['dob', 'Date of Birth'], ['email', 'Email'], ['phone', 'Phone Number'], ['sellingState', 'Selling State'], ['sellsCA', 'Sells in CA?'], ['hisLicense', 'HIS License #'], ['hisExpires', 'HIS Exp. Date'], ['eln', 'ELN'], ['sungage', 'Sungage'], ['maxwell', 'Maxwell']];
     $('#tabb').innerHTML = r.length ? `<div class="row" style="margin-bottom:8px"><span class="small muted">Last updated ${fmtDT(r[0].updatedAt)}</span><span class="spacer"></span><button class="btn xs soft" id="rcsv">⇩ Export CSV</button></div>
       <div class="scrollx"><table class="rost"><thead><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${cols.map(c => `<td style="padding:8px">${esc(x[c[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
       : '<div class="empty">The affiliate has not added their roster yet.</div>';
